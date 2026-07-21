@@ -3,6 +3,11 @@ __pycache__/
 *.py[cod]
 *.pyo
 
+# Python packaging
+*.egg-info/
+build/
+dist/
+
 # Virtual environment
 .venv/
 
