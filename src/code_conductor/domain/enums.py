@@ -123,3 +123,11 @@ class AcceptanceCriterionStatus(StrEnum):
 class ReviewFindingSeverity(StrEnum):
     BLOCKING = "blocking"
     NON_BLOCKING = "non_blocking"
+
+
+@unique
+class EventSourceType(StrEnum):
+    SYSTEM = "system"
+    USER = "user"
+    AGENT = "agent"
+    TOOL = "tool"

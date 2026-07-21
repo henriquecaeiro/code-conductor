@@ -6,6 +6,7 @@ from code_conductor.domain.enums import (
     AgentRole,
     ApprovalDecision,
     ApprovalType,
+    EventSourceType,
     FileChangeType,
     HypothesisStatus,
     ReviewFindingSeverity,
@@ -165,4 +166,13 @@ def test_review_finding_severity_values_are_stable() -> None:
     assert [severity.value for severity in ReviewFindingSeverity] == [
         "blocking",
         "non_blocking",
+    ]
+
+
+def test_event_source_type_values_are_stable() -> None:
+    assert [source.value for source in EventSourceType] == [
+        "system",
+        "user",
+        "agent",
+        "tool",
     ]
