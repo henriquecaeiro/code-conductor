@@ -95,3 +95,19 @@ class HypothesisStatus(StrEnum):
     CONFIRMED = "confirmed"
     REJECTED = "rejected"
     UNRESOLVED = "unresolved"
+
+
+@unique
+class FileChangeType(StrEnum):
+    CREATED = "created"
+    MODIFIED = "modified"
+    DELETED = "deleted"
+    RENAMED = "renamed"
+
+
+@unique
+class TestStatus(StrEnum):
+    PASSED = "passed"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+    ERROR = "error"

@@ -5,11 +5,15 @@ from code_conductor.domain.enums import (
     AgentRole,
     ApprovalDecision,
     ApprovalType,
+    FileChangeType,
     HypothesisStatus,
     ReviewVerdict,
     WorkflowEventType,
     WorkflowStage,
     WorkflowStatus,
+)
+from code_conductor.domain.enums import (
+    TestStatus as ExecutionTestStatus,
 )
 
 
@@ -127,4 +131,22 @@ def test_hypothesis_status_values_are_stable() -> None:
         "confirmed",
         "rejected",
         "unresolved",
+    ]
+
+
+def test_file_change_type_values_are_stable() -> None:
+    assert [change_type.value for change_type in FileChangeType] == [
+        "created",
+        "modified",
+        "deleted",
+        "renamed",
+    ]
+
+
+def test_test_status_values_are_stable() -> None:
+    assert [status.value for status in ExecutionTestStatus] == [
+        "passed",
+        "failed",
+        "skipped",
+        "error",
     ]
