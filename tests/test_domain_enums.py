@@ -1,12 +1,14 @@
 import json
 
 from code_conductor.domain.enums import (
+    AcceptanceCriterionStatus,
     AgentPermission,
     AgentRole,
     ApprovalDecision,
     ApprovalType,
     FileChangeType,
     HypothesisStatus,
+    ReviewFindingSeverity,
     ReviewVerdict,
     WorkflowEventType,
     WorkflowStage,
@@ -149,4 +151,18 @@ def test_test_status_values_are_stable() -> None:
         "failed",
         "skipped",
         "error",
+    ]
+
+
+def test_acceptance_criterion_status_values_are_stable() -> None:
+    assert [status.value for status in AcceptanceCriterionStatus] == [
+        "passed",
+        "failed",
+    ]
+
+
+def test_review_finding_severity_values_are_stable() -> None:
+    assert [severity.value for severity in ReviewFindingSeverity] == [
+        "blocking",
+        "non_blocking",
     ]

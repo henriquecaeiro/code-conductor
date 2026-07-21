@@ -111,3 +111,15 @@ class TestStatus(StrEnum):
     FAILED = "failed"
     SKIPPED = "skipped"
     ERROR = "error"
+
+
+@unique
+class AcceptanceCriterionStatus(StrEnum):
+    PASSED = "passed"
+    FAILED = "failed"
+
+
+@unique
+class ReviewFindingSeverity(StrEnum):
+    BLOCKING = "blocking"
+    NON_BLOCKING = "non_blocking"
