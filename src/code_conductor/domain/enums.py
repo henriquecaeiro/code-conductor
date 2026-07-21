@@ -131,3 +131,16 @@ class EventSourceType(StrEnum):
     USER = "user"
     AGENT = "agent"
     TOOL = "tool"
+
+
+@unique
+class ArtifactType(StrEnum):
+    USER_REQUEST = "user_request"
+    TASK_SPECIFICATION = "task_specification"
+    INVESTIGATION_REPORT = "investigation_report"
+    IMPLEMENTATION_REPORT = "implementation_report"
+    REVIEW_REPORT = "review_report"
+    DIFF = "diff"
+    COMMAND_OUTPUT = "command_output"
+    TEST_OUTPUT = "test_output"
+    FINAL_SUMMARY = "final_summary"

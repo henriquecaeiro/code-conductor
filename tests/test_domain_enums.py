@@ -6,6 +6,7 @@ from code_conductor.domain.enums import (
     AgentRole,
     ApprovalDecision,
     ApprovalType,
+    ArtifactType,
     EventSourceType,
     FileChangeType,
     HypothesisStatus,
@@ -175,4 +176,18 @@ def test_event_source_type_values_are_stable() -> None:
         "user",
         "agent",
         "tool",
+    ]
+
+
+def test_artifact_type_values_are_stable() -> None:
+    assert [artifact_type.value for artifact_type in ArtifactType] == [
+        "user_request",
+        "task_specification",
+        "investigation_report",
+        "implementation_report",
+        "review_report",
+        "diff",
+        "command_output",
+        "test_output",
+        "final_summary",
     ]
