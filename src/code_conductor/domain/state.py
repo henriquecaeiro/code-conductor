@@ -19,6 +19,7 @@ from code_conductor.domain.implementation import ImplementationReport
 from code_conductor.domain.investigation import InvestigationReport
 from code_conductor.domain.review import ReviewReport
 from code_conductor.domain.specification import TaskSpecification
+from code_conductor.domain.summary import FinalSummary
 from code_conductor.domain.validation import find_duplicates
 
 
@@ -46,6 +47,7 @@ class WorkflowState(DomainModel):
     investigation_report: InvestigationReport | None = None
     implementation_report: ImplementationReport | None = None
     review_report: ReviewReport | None = None
+    final_summary: FinalSummary | None = None
 
     pending_approval: ApprovalRequest | None = None
     approval_history: tuple[ApprovalRecord, ...] = Field(
@@ -100,6 +102,7 @@ class WorkflowState(DomainModel):
         self._validate_artifacts()
         self._validate_stage_requirements()
         self._validate_report_attempts()
+        self._validate_final_summary()
         self._validate_terminal_statuses()
 
         return self
@@ -252,6 +255,34 @@ class WorkflowState(DomainModel):
                     "workflow attempt during review or final summary."
                 )
 
+    def _validate_final_summary(self) -> None:
+        if self.final_summary is None:
+            return
+
+        if self.current_stage is not WorkflowStage.FINAL_SUMMARY:
+            raise ValueError(
+                "A final summary may only exist in the final summary stage."
+            )
+
+        if self.final_summary.implementation_attempt != self.attempt:
+            raise ValueError(
+                "Final summary implementation attempt must match "
+                "the current workflow attempt."
+            )
+
+        available_artifact_ids = {artifact.artifact_id for artifact in self.artifacts}
+
+        unknown_artifact_ids = sorted(
+            set(self.final_summary.artifact_ids) - available_artifact_ids
+        )
+
+        if unknown_artifact_ids:
+            formatted_ids = ", ".join(unknown_artifact_ids)
+            raise ValueError(
+                "Final summary references unknown workflow artifact "
+                f"IDs: {formatted_ids}."
+            )
+
     def _validate_terminal_statuses(self) -> None:
         if self.status is WorkflowStatus.COMPLETED:
             if self.current_stage is not WorkflowStage.FINAL_SUMMARY:
@@ -264,6 +295,9 @@ class WorkflowState(DomainModel):
 
             if self.review_report.verdict is not ReviewVerdict.APPROVED:
                 raise ValueError("A completed workflow requires an approved review.")
+
+            if self.final_summary is None:
+                raise ValueError("A completed workflow requires a final summary.")
 
         if self.status is WorkflowStatus.ESCALATION_REQUIRED:
             if self.escalation_reason is None:

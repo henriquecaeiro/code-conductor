@@ -4,9 +4,7 @@ from uuid import UUID, uuid4
 import pytest
 from pydantic import ValidationError
 
-from code_conductor.domain.approvals import (
-    ApprovalRequest,
-)
+from code_conductor.domain.approvals import ApprovalRequest
 from code_conductor.domain.artifacts import ArtifactReference
 from code_conductor.domain.enums import (
     AcceptanceCriterionStatus,
@@ -46,6 +44,7 @@ from code_conductor.domain.specification import (
     TaskSpecification,
 )
 from code_conductor.domain.state import WorkflowState
+from code_conductor.domain.summary import FinalSummary
 
 
 def create_task_specification() -> TaskSpecification:
@@ -59,7 +58,7 @@ def create_task_specification() -> TaskSpecification:
         acceptance_criteria=(
             AcceptanceCriterion(
                 criterion_id="AC-001",
-                description=("Return one record for each municipality."),
+                description="Return one record for each municipality.",
                 verification=("Run the duplicate municipality integration test."),
             ),
         ),
@@ -198,6 +197,20 @@ def create_artifact(
         agent_role=AgentRole.PRODUCT_OWNER,
         location="artifacts/task-specification.json",
         size_bytes=500,
+    )
+
+
+def create_final_summary(
+    artifact_ids: tuple[str, ...] = ("artifact-specification-001",),
+    attempt: int = 1,
+) -> FinalSummary:
+    return FinalSummary(
+        summary=("The duplicate municipality records were removed successfully."),
+        outcome=("The endpoint now returns one consolidated municipality record."),
+        implementation_attempt=attempt,
+        changed_files=("src/repositories/invoice_repository.py",),
+        tests_summary=("All repository and endpoint integration tests passed."),
+        artifact_ids=artifact_ids,
     )
 
 
@@ -355,7 +368,7 @@ def test_non_escalated_workflow_rejects_escalation_reason() -> None:
     ):
         WorkflowState(
             status=WorkflowStatus.RUNNING,
-            escalation_reason="The agent could not complete the task.",
+            escalation_reason=("The agent could not complete the task."),
         )
 
 
@@ -369,24 +382,115 @@ def test_failed_workflow_requires_last_error() -> None:
         )
 
 
-def test_completed_workflow_contains_approved_review() -> None:
+def test_completed_workflow_contains_approved_review_and_summary() -> None:
+    workflow_id = uuid4()
+
     state = WorkflowState(
+        workflow_id=workflow_id,
         status=WorkflowStatus.COMPLETED,
         current_stage=WorkflowStage.FINAL_SUMMARY,
         task_specification=create_task_specification(),
         investigation_report=create_investigation_report(),
         implementation_report=create_implementation_report(),
         review_report=create_review_report(),
+        final_summary=create_final_summary(),
+        artifacts=(create_artifact(workflow_id),),
         event_sequence=20,
     )
 
     assert state.status is WorkflowStatus.COMPLETED
     assert state.review_report is not None
+    assert state.final_summary is not None
     assert state.review_report.verdict is ReviewVerdict.APPROVED
 
     payload = state.model_dump(mode="json")
 
     assert payload["review_report"]["verdict"] == "approved"
+    assert payload["final_summary"]["implementation_attempt"] == 1
+
+
+def test_completed_workflow_requires_final_summary() -> None:
+    with pytest.raises(
+        ValidationError,
+        match="requires a final summary",
+    ):
+        WorkflowState(
+            status=WorkflowStatus.COMPLETED,
+            current_stage=WorkflowStage.FINAL_SUMMARY,
+            task_specification=create_task_specification(),
+            investigation_report=create_investigation_report(),
+            implementation_report=create_implementation_report(),
+            review_report=create_review_report(),
+        )
+
+
+def test_final_summary_requires_final_summary_stage() -> None:
+    workflow_id = uuid4()
+
+    with pytest.raises(
+        ValidationError,
+        match="may only exist in the final summary stage",
+    ):
+        WorkflowState(
+            workflow_id=workflow_id,
+            status=WorkflowStatus.RUNNING,
+            current_stage=WorkflowStage.REVIEW,
+            task_specification=create_task_specification(),
+            investigation_report=create_investigation_report(),
+            implementation_report=create_implementation_report(),
+            review_report=create_review_report(),
+            final_summary=create_final_summary(),
+            artifacts=(create_artifact(workflow_id),),
+        )
+
+
+def test_final_summary_references_existing_workflow_artifacts() -> None:
+    workflow_id = uuid4()
+
+    with pytest.raises(
+        ValidationError,
+        match="references unknown workflow artifact IDs",
+    ):
+        WorkflowState(
+            workflow_id=workflow_id,
+            status=WorkflowStatus.RUNNING,
+            current_stage=WorkflowStage.FINAL_SUMMARY,
+            task_specification=create_task_specification(),
+            investigation_report=create_investigation_report(),
+            implementation_report=create_implementation_report(),
+            review_report=create_review_report(),
+            final_summary=create_final_summary(
+                artifact_ids=("artifact-unknown-001",),
+            ),
+            artifacts=(create_artifact(workflow_id),),
+        )
+
+
+def test_final_summary_attempt_matches_workflow_attempt() -> None:
+    workflow_id = uuid4()
+
+    with pytest.raises(
+        ValidationError,
+        match="attempt must match",
+    ):
+        WorkflowState(
+            workflow_id=workflow_id,
+            status=WorkflowStatus.RUNNING,
+            current_stage=WorkflowStage.FINAL_SUMMARY,
+            attempt=2,
+            task_specification=create_task_specification(),
+            investigation_report=create_investigation_report(),
+            implementation_report=create_implementation_report(
+                attempt=2,
+            ),
+            review_report=create_review_report(
+                attempt=2,
+            ),
+            final_summary=create_final_summary(
+                attempt=1,
+            ),
+            artifacts=(create_artifact(workflow_id),),
+        )
 
 
 def test_updated_at_cannot_be_before_created_at() -> None:
