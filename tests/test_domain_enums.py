@@ -5,6 +5,7 @@ from code_conductor.domain.enums import (
     AgentRole,
     ApprovalDecision,
     ApprovalType,
+    HypothesisStatus,
     ReviewVerdict,
     WorkflowEventType,
     WorkflowStage,
@@ -118,4 +119,12 @@ def test_workflow_event_type_values_are_stable() -> None:
         "workflow_completed",
         "workflow_failed",
         "workflow_cancelled",
+    ]
+
+
+def test_hypothesis_status_values_are_stable() -> None:
+    assert [status.value for status in HypothesisStatus] == [
+        "confirmed",
+        "rejected",
+        "unresolved",
     ]
