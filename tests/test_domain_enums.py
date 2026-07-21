@@ -1,7 +1,12 @@
 import json
 
 from code_conductor.domain.enums import (
+    AgentPermission,
+    AgentRole,
+    ApprovalDecision,
+    ApprovalType,
     ReviewVerdict,
+    WorkflowEventType,
     WorkflowStage,
     WorkflowStatus,
 )
@@ -46,3 +51,71 @@ def test_string_enums_can_be_serialized_as_json() -> None:
     assert json.dumps(payload) == (
         '{"stage": "review", "status": "running", "verdict": "approved"}'
     )
+
+
+def test_agent_role_values_are_stable() -> None:
+    assert [role.value for role in AgentRole] == [
+        "product_owner",
+        "investigator",
+        "implementer",
+        "reviewer",
+    ]
+
+
+def test_agent_permission_values_are_stable() -> None:
+    assert [permission.value for permission in AgentPermission] == [
+        "web_search",
+        "fetch_url",
+        "read_repository",
+        "search_repository",
+        "read_git_history",
+        "run_diagnostic_tests",
+        "run_test_suite",
+        "write_code",
+        "create_tests",
+        "create_worktree",
+        "remove_worktree",
+        "create_commit",
+        "push_branch",
+    ]
+
+
+def test_approval_type_values_are_stable() -> None:
+    assert [approval_type.value for approval_type in ApprovalType] == [
+        "specification",
+        "implementation_plan",
+        "release",
+        "commit",
+        "push",
+    ]
+
+
+def test_approval_decision_values_are_stable() -> None:
+    assert [decision.value for decision in ApprovalDecision] == [
+        "approved",
+        "rejected",
+    ]
+
+
+def test_workflow_event_type_values_are_stable() -> None:
+    assert [event_type.value for event_type in WorkflowEventType] == [
+        "workflow_started",
+        "stage_started",
+        "stage_completed",
+        "action_started",
+        "action_completed",
+        "command_started",
+        "command_completed",
+        "test_started",
+        "test_completed",
+        "artifact_created",
+        "approval_required",
+        "approval_approved",
+        "approval_rejected",
+        "review_rejected",
+        "review_approved",
+        "escalation_required",
+        "workflow_completed",
+        "workflow_failed",
+        "workflow_cancelled",
+    ]
