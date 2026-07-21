@@ -4,19 +4,7 @@ from pydantic import Field, model_validator
 
 from code_conductor.domain.base import DomainModel
 from code_conductor.domain.enums import HypothesisStatus
-
-
-def _find_duplicates(values: tuple[str, ...]) -> tuple[str, ...]:
-    seen: set[str] = set()
-    duplicates: set[str] = set()
-
-    for value in values:
-        if value in seen:
-            duplicates.add(value)
-
-        seen.add(value)
-
-    return tuple(sorted(duplicates))
+from code_conductor.domain.validation import find_duplicates
 
 
 class InvestigationEvidence(DomainModel):
@@ -105,17 +93,17 @@ class InvestigationReport(DomainModel):
         )
         step_ids = tuple(step.step_id for step in self.implementation_plan)
 
-        duplicate_evidence_ids = _find_duplicates(evidence_ids)
+        duplicate_evidence_ids = find_duplicates(evidence_ids)
         if duplicate_evidence_ids:
             formatted_ids = ", ".join(duplicate_evidence_ids)
             raise ValueError(f"Duplicate evidence IDs: {formatted_ids}.")
 
-        duplicate_hypothesis_ids = _find_duplicates(hypothesis_ids)
+        duplicate_hypothesis_ids = find_duplicates(hypothesis_ids)
         if duplicate_hypothesis_ids:
             formatted_ids = ", ".join(duplicate_hypothesis_ids)
             raise ValueError(f"Duplicate hypothesis IDs: {formatted_ids}.")
 
-        duplicate_step_ids = _find_duplicates(step_ids)
+        duplicate_step_ids = find_duplicates(step_ids)
         if duplicate_step_ids:
             formatted_ids = ", ".join(duplicate_step_ids)
             raise ValueError(f"Duplicate implementation step IDs: {formatted_ids}.")

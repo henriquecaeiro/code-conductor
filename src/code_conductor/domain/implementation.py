@@ -4,19 +4,7 @@ from pydantic import Field, model_validator
 
 from code_conductor.domain.base import DomainModel
 from code_conductor.domain.enums import FileChangeType, TestStatus
-
-
-def _find_duplicates(values: tuple[str, ...]) -> tuple[str, ...]:
-    seen: set[str] = set()
-    duplicates: set[str] = set()
-
-    for value in values:
-        if value in seen:
-            duplicates.add(value)
-
-        seen.add(value)
-
-    return tuple(sorted(duplicates))
+from code_conductor.domain.validation import find_duplicates
 
 
 class FileChange(DomainModel):
@@ -142,17 +130,17 @@ class ImplementationReport(DomainModel):
         command_ids = tuple(command.command_id for command in self.commands)
         test_ids = tuple(test.test_id for test in self.tests)
 
-        duplicate_paths = _find_duplicates(file_paths)
+        duplicate_paths = find_duplicates(file_paths)
         if duplicate_paths:
             formatted_paths = ", ".join(duplicate_paths)
             raise ValueError(f"Duplicate changed file paths: {formatted_paths}.")
 
-        duplicate_command_ids = _find_duplicates(command_ids)
+        duplicate_command_ids = find_duplicates(command_ids)
         if duplicate_command_ids:
             formatted_ids = ", ".join(duplicate_command_ids)
             raise ValueError(f"Duplicate command IDs: {formatted_ids}.")
 
-        duplicate_test_ids = _find_duplicates(test_ids)
+        duplicate_test_ids = find_duplicates(test_ids)
         if duplicate_test_ids:
             formatted_ids = ", ".join(duplicate_test_ids)
             raise ValueError(f"Duplicate test IDs: {formatted_ids}.")
