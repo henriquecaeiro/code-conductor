@@ -516,3 +516,30 @@ def test_updated_at_cannot_be_before_created_at() -> None:
                 tzinfo=UTC,
             ),
         )
+
+
+def test_completed_workflow_survives_json_round_trip() -> None:
+    workflow_id = uuid4()
+
+    original_state = WorkflowState(
+        workflow_id=workflow_id,
+        status=WorkflowStatus.COMPLETED,
+        current_stage=WorkflowStage.FINAL_SUMMARY,
+        task_specification=create_task_specification(),
+        investigation_report=create_investigation_report(),
+        implementation_report=create_implementation_report(),
+        review_report=create_review_report(),
+        final_summary=create_final_summary(),
+        artifacts=(create_artifact(workflow_id),),
+        event_sequence=20,
+    )
+
+    serialized_state = original_state.model_dump_json()
+
+    restored_state = WorkflowState.model_validate_json(serialized_state)
+
+    assert restored_state == original_state
+    assert restored_state.workflow_id == workflow_id
+    assert restored_state.final_summary is not None
+    assert restored_state.review_report is not None
+    assert restored_state.review_report.verdict is (ReviewVerdict.APPROVED)
