@@ -17,5 +17,5 @@ def create_agent_provider(
         return MockAgentProvider(scenario=scenario, delay_seconds=delay_seconds)
 
     raise UnknownProviderError(
-        f"No agent provider is registered with name {provider_name!r}."
+        f"Agent provider not registered with name {provider_name!r}."
     )
