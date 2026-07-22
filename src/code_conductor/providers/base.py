@@ -11,15 +11,19 @@ class AgentProvider(ABC):
     @abstractmethod
     def name(self) -> str:
         """Return the stable provider identifier."""
+        raise NotImplementedError
 
     @abstractmethod
     async def execute(self, request: AgentRequest) -> AgentResponse:
         """Execute an agent request and return its normalized response."""
+        raise NotImplementedError
 
     @abstractmethod
     async def healthcheck(self) -> bool:
         """Report whether the provider is currently available."""
+        raise NotImplementedError
 
     @abstractmethod
     async def cancel(self, request_id: UUID) -> bool:
         """Request cancellation for an execution, returning whether it was known."""
+        raise NotImplementedError

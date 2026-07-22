@@ -195,8 +195,12 @@ class MockAgentProvider(AgentProvider):
                 "TaskSpecification"
             ),
             (AgentRole.PRODUCT_OWNER, WorkflowStage.FINAL_SUMMARY): "FinalSummary",
-            (AgentRole.INVESTIGATOR, WorkflowStage.INVESTIGATION): "InvestigationReport",
-            (AgentRole.IMPLEMENTER, WorkflowStage.IMPLEMENTATION): "ImplementationReport",
+            (AgentRole.INVESTIGATOR, WorkflowStage.INVESTIGATION): (
+                "InvestigationReport"
+            ),
+            (AgentRole.IMPLEMENTER, WorkflowStage.IMPLEMENTATION): (
+                "ImplementationReport"
+            ),
             (AgentRole.REVIEWER, WorkflowStage.REVIEW): "ReviewReport",
         }
         return output_models[(request.role, request.stage)]
@@ -207,7 +211,12 @@ class MockAgentProvider(AgentProvider):
                 return model_name
         return "ImplementationReport"
 
-    def _output_for(self, model_name: str, *, review_rejected: bool) -> dict[str, object]:
+    def _output_for(
+        self,
+        model_name: str,
+        *,
+        review_rejected: bool,
+    ) -> dict[str, object]:
         outputs = {
             "TaskSpecification": _task_specification(),
             "InvestigationReport": _investigation_report(),
@@ -256,7 +265,9 @@ def _task_specification() -> dict[str, object]:
             {
                 "criterion_id": "AC-001",
                 "description": "The provider returns a validated task specification.",
-                "verification": "Execute a product owner request with the mock provider.",
+                "verification": (
+                    "Execute a product owner request with the mock provider."
+                ),
             }
         ],
         "out_of_scope": ["Connecting an external model provider."],
@@ -332,7 +343,9 @@ def _implementation_report() -> dict[str, object]:
 def _review_report(*, rejected: bool) -> dict[str, object]:
     criterion_status = "failed" if rejected else "passed"
     report: dict[str, object] = {
-        "summary": "The implementation was reviewed against the mock acceptance criteria.",
+        "summary": (
+            "The implementation was reviewed against the mock acceptance criteria."
+        ),
         "implementation_attempt": 1,
         "verdict": "rejected" if rejected else "approved",
         "reviewed_diff_artifact_id": "mock-diff-001",
