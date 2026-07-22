@@ -181,13 +181,24 @@ class MockAgentProvider(AgentProvider):
             return "cancelled" if cancellation.is_set() else None
 
         elapsed_limit = min(delay_seconds, float(request.timeout_seconds))
-        try:
-            await asyncio.wait_for(cancellation.wait(), timeout=elapsed_limit)
-            return "cancelled"
-        except TimeoutError:
-            if delay_seconds > request.timeout_seconds:
-                return "timeout"
-            return None
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + elapsed_limit
+
+        while True:
+            remaining_seconds = deadline - loop.time()
+            if remaining_seconds <= 0:
+                return "timeout" if delay_seconds > request.timeout_seconds else None
+
+            try:
+                await asyncio.wait_for(
+                    cancellation.wait(),
+                    timeout=remaining_seconds,
+                )
+                return "cancelled"
+            except TimeoutError:
+                # Some event loops can wake up slightly before their scheduled
+                # timeout. Recheck the deadline so the configured delay is met.
+                continue
 
     def _output_model_for(self, request: AgentRequest) -> str:
         output_models = {
