@@ -1,4 +1,5 @@
 from code_conductor.providers.base import AgentProvider
+from code_conductor.providers.mock import MockAgentProvider, MockScenario
 from code_conductor.providers.registry import (
     OUTPUT_MODELS,
     OutputModelMismatchError,
@@ -10,6 +11,8 @@ from code_conductor.providers.registry import (
 
 __all__ = (
     "AgentProvider",
+    "MockAgentProvider",
+    "MockScenario",
     "OUTPUT_MODELS",
     "OutputModelMismatchError",
     "OutputValidationError",
