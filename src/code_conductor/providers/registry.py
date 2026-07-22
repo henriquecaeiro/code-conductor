@@ -39,7 +39,7 @@ def get_output_model(model_name: str) -> OutputModel:
         return OUTPUT_MODELS[model_name]
     except KeyError as error:
         raise UnknownOutputModelError(
-            f"No output model is registered with name {model_name!r}."
+            f"Output model not registered with name {model_name!r}."
         ) from error
 
 
