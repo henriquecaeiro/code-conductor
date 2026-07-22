@@ -1,0 +1,146 @@
+from enum import StrEnum, unique
+
+
+@unique
+class WorkflowStage(StrEnum):
+    PRODUCT_OWNER = "product_owner"
+    INVESTIGATION = "investigation"
+    IMPLEMENTATION = "implementation"
+    REVIEW = "review"
+    FINAL_SUMMARY = "final_summary"
+
+
+@unique
+class WorkflowStatus(StrEnum):
+    CREATED = "created"
+    RUNNING = "running"
+    WAITING_APPROVAL = "waiting_approval"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    ESCALATION_REQUIRED = "escalation_required"
+
+
+@unique
+class ReviewVerdict(StrEnum):
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+@unique
+class AgentRole(StrEnum):
+    PRODUCT_OWNER = "product_owner"
+    INVESTIGATOR = "investigator"
+    IMPLEMENTER = "implementer"
+    REVIEWER = "reviewer"
+
+
+@unique
+class AgentPermission(StrEnum):
+    WEB_SEARCH = "web_search"
+    FETCH_URL = "fetch_url"
+    READ_REPOSITORY = "read_repository"
+    SEARCH_REPOSITORY = "search_repository"
+    READ_GIT_HISTORY = "read_git_history"
+    RUN_DIAGNOSTIC_TESTS = "run_diagnostic_tests"
+    RUN_TEST_SUITE = "run_test_suite"
+    WRITE_CODE = "write_code"
+    CREATE_TESTS = "create_tests"
+    CREATE_WORKTREE = "create_worktree"
+    REMOVE_WORKTREE = "remove_worktree"
+    CREATE_COMMIT = "create_commit"
+    PUSH_BRANCH = "push_branch"
+
+
+@unique
+class ApprovalType(StrEnum):
+    SPECIFICATION = "specification"
+    IMPLEMENTATION_PLAN = "implementation_plan"
+    RELEASE = "release"
+    COMMIT = "commit"
+    PUSH = "push"
+
+
+@unique
+class ApprovalDecision(StrEnum):
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+@unique
+class WorkflowEventType(StrEnum):
+    WORKFLOW_STARTED = "workflow_started"
+    STAGE_STARTED = "stage_started"
+    STAGE_COMPLETED = "stage_completed"
+    ACTION_STARTED = "action_started"
+    ACTION_COMPLETED = "action_completed"
+    COMMAND_STARTED = "command_started"
+    COMMAND_COMPLETED = "command_completed"
+    TEST_STARTED = "test_started"
+    TEST_COMPLETED = "test_completed"
+    ARTIFACT_CREATED = "artifact_created"
+    APPROVAL_REQUIRED = "approval_required"
+    APPROVAL_APPROVED = "approval_approved"
+    APPROVAL_REJECTED = "approval_rejected"
+    REVIEW_REJECTED = "review_rejected"
+    REVIEW_APPROVED = "review_approved"
+    ESCALATION_REQUIRED = "escalation_required"
+    WORKFLOW_COMPLETED = "workflow_completed"
+    WORKFLOW_FAILED = "workflow_failed"
+    WORKFLOW_CANCELLED = "workflow_cancelled"
+
+
+@unique
+class HypothesisStatus(StrEnum):
+    CONFIRMED = "confirmed"
+    REJECTED = "rejected"
+    UNRESOLVED = "unresolved"
+
+
+@unique
+class FileChangeType(StrEnum):
+    CREATED = "created"
+    MODIFIED = "modified"
+    DELETED = "deleted"
+    RENAMED = "renamed"
+
+
+@unique
+class TestStatus(StrEnum):
+    PASSED = "passed"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+    ERROR = "error"
+
+
+@unique
+class AcceptanceCriterionStatus(StrEnum):
+    PASSED = "passed"
+    FAILED = "failed"
+
+
+@unique
+class ReviewFindingSeverity(StrEnum):
+    BLOCKING = "blocking"
+    NON_BLOCKING = "non_blocking"
+
+
+@unique
+class EventSourceType(StrEnum):
+    SYSTEM = "system"
+    USER = "user"
+    AGENT = "agent"
+    TOOL = "tool"
+
+
+@unique
+class ArtifactType(StrEnum):
+    USER_REQUEST = "user_request"
+    TASK_SPECIFICATION = "task_specification"
+    INVESTIGATION_REPORT = "investigation_report"
+    IMPLEMENTATION_REPORT = "implementation_report"
+    REVIEW_REPORT = "review_report"
+    DIFF = "diff"
+    COMMAND_OUTPUT = "command_output"
+    TEST_OUTPUT = "test_output"
+    FINAL_SUMMARY = "final_summary"
