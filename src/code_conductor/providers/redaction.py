@@ -47,9 +47,11 @@ _CREDENTIAL_PATH = re.compile(
     re.IGNORECASE,
 )
 
+# Deliberately not anchored to the start of a line: a secret assignment is just
+# as dangerous quoted inside an error message or a command line as it is on its
+# own line.
 _ENV_ASSIGNMENT = re.compile(
-    r"^\s*(?:export\s+)?([A-Z][A-Z0-9_]{2,})\s*=\s*(.+?)\s*$",
-    re.MULTILINE,
+    r"(?<![A-Za-z0-9_])([A-Z][A-Z0-9_]{2,})\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s,;]+)",
 )
 
 _ENV_SECRET_NAME = re.compile(

@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from types import TracebackType
@@ -45,6 +45,9 @@ class UnitOfWork:
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+        # Side effects that must not escape a transaction that rolls back.
+        # The application layer appends here; `commit` runs them afterwards.
+        self.after_commit: list[Callable[[], None]] = []
         self.repositories = Repositories(
             workflows=WorkflowRepository(session),
             steps=StepRepository(session),
@@ -61,9 +64,18 @@ class UnitOfWork:
 
     async def commit(self) -> None:
         await self._session.commit()
+        self._run_after_commit()
 
     async def rollback(self) -> None:
         await self._session.rollback()
+        # Whatever was queued describes work that never happened.
+        self.after_commit.clear()
+
+    def _run_after_commit(self) -> None:
+        callbacks, self.after_commit = self.after_commit, []
+
+        for callback in callbacks:
+            callback()
 
     async def __aenter__(self) -> Self:
         return self

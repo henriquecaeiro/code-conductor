@@ -162,6 +162,32 @@ class WorktreeManager:
     async def has_changes(self, handle: WorktreeHandle) -> bool:
         return bool((await self.status(handle)).strip())
 
+    async def commits_ahead(self, handle: WorktreeHandle) -> int:
+        """Count commits the task branch has beyond its base.
+
+        Used two ways: to detect a commit an agent made on its own — which no
+        role is allowed to do — and to recognise a commit CodeConductor already
+        created before a crash, so a resume does not try again.
+        """
+        result = await run_git(
+            handle.path,
+            ("rev-list", "--count", f"{handle.base_branch}..HEAD"),
+            check=False,
+        )
+
+        if not result.succeeded:
+            return 0
+
+        try:
+            return int(result.stdout.strip() or 0)
+        except ValueError:
+            return 0
+
+    async def head_sha(self, handle: WorktreeHandle) -> str:
+        result = await run_git(handle.path, ("rev-parse", "HEAD"))
+
+        return result.stdout.strip()
+
     async def commit(
         self,
         handle: WorktreeHandle,

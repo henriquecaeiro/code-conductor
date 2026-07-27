@@ -105,3 +105,28 @@ def test_sanitize_redacts_before_truncating() -> None:
 
     assert "secret-value-here" not in sanitized
     assert REDACTED in sanitized
+
+
+def test_a_secret_assignment_inside_a_sentence_is_redacted() -> None:
+    # An assignment quoted inside an error message is exactly as dangerous as
+    # one on its own line, and used to survive because the pattern was anchored.
+    redacted = redact_secrets(
+        "RuntimeError: boom ANTHROPIC_API_KEY=super-secret-value while running"
+    )
+
+    assert "super-secret-value" not in redacted
+    assert REDACTED in redacted
+    assert "RuntimeError" in redacted
+
+
+def test_a_secret_assignment_in_a_command_line_is_redacted() -> None:
+    redacted = redact_secrets("env OPENAI_API_KEY=sk-abc123 codex exec --json")
+
+    assert "sk-abc123" not in redacted
+    assert "codex exec --json" in redacted
+
+
+def test_ordinary_uppercase_assignments_survive() -> None:
+    output = "MAX_RETRIES=3 and TIMEOUT_SECONDS=900"
+
+    assert redact_secrets(output) == output

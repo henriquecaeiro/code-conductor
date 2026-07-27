@@ -4,13 +4,16 @@ The stream is resumable. A client reconnects with `Last-Event-ID` (or the
 `after` query parameter) and receives everything it missed from storage before
 live events resume, so no event is lost across a dropped connection.
 
+The live feed is a hint, not the source of truth. Whenever a gap appears — a
+slow client overflowing its queue, or a sequence arriving out of order — the
+missing range is read back from storage before it is sent on.
+
 Only conclusions travel on the wire: summaries, commands, results, artifact ids
 and short justifications. Raw model reasoning is never streamed.
 """
 
-import asyncio
 import json
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncGenerator
 from uuid import UUID
 
 from code_conductor.api.dependencies import AppState
@@ -54,65 +57,82 @@ def parse_cursor(last_event_id: str | None, after: int | None) -> int:
     return 0
 
 
+async def _drain(
+    state: AppState,
+    workflow_id: UUID,
+    *,
+    after: int,
+) -> list[WorkflowEvent]:
+    """Read every stored event past a cursor."""
+    collected: list[WorkflowEvent] = []
+    cursor = after
+
+    while True:
+        async with state.database.unit_of_work() as uow:
+            page = await uow.repositories.events.list_for(
+                workflow_id,
+                after_sequence=cursor,
+                limit=REPLAY_PAGE_SIZE,
+            )
+
+        if not page:
+            return collected
+
+        collected.extend(page)
+        cursor = page[-1].sequence
+
+
 async def event_stream(
     state: AppState,
     workflow_id: UUID,
     *,
     cursor: int = 0,
     heartbeat_seconds: float = HEARTBEAT_SECONDS,
-) -> AsyncIterator[str]:
+) -> AsyncGenerator[str, None]:
     """Replay persisted events from `cursor`, then follow live ones."""
     # Subscribe before replaying so an event produced during the replay is
     # buffered rather than lost in the gap between the two.
-    subscription: AsyncGenerator[WorkflowEvent, None] = state.broker.subscribe(
-        workflow_id
-    )
+    subscription = state.broker.subscribe(workflow_id)
     delivered = cursor
-    terminal = False
 
     try:
-        while True:
-            async with state.database.unit_of_work() as uow:
-                page = await uow.repositories.events.list_for(
-                    workflow_id,
-                    after_sequence=delivered,
-                    limit=REPLAY_PAGE_SIZE,
-                )
-
-            if not page:
-                break
-
-            for event in page:
-                delivered = event.sequence
-                yield format_event(event)
-
-                if event.event_type in TERMINAL_EVENT_TYPES:
-                    terminal = True
-
-            if terminal:
-                return
-
-        while True:
-            try:
-                event = await asyncio.wait_for(
-                    subscription.__anext__(),
-                    timeout=heartbeat_seconds,
-                )
-            except TimeoutError:
-                yield heartbeat()
-                continue
-            except StopAsyncIteration:  # pragma: no cover - broker closed
-                return
-
-            # A live event may repeat one already replayed; sequence is the
-            # authority on what the client has seen.
-            if event.sequence <= delivered:
-                continue
-
+        for event in await _drain(state, workflow_id, after=delivered):
             delivered = event.sequence
             yield format_event(event)
 
             if event.event_type in TERMINAL_EVENT_TYPES:
                 return
+
+        while True:
+            received = await subscription.next_event(timeout=heartbeat_seconds)
+
+            if received is None:
+                yield heartbeat()
+                continue
+
+            # A live event may repeat one already replayed; sequence is the
+            # authority on what the client has seen.
+            if received.sequence <= delivered:
+                continue
+
+            # A gap means the queue overflowed or events arrived out of order.
+            # Storage, not the live feed, decides what the client missed.
+            if subscription.dropped or received.sequence > delivered + 1:
+                subscription.dropped = False
+
+                for missed in await _drain(state, workflow_id, after=delivered):
+                    delivered = missed.sequence
+                    yield format_event(missed)
+
+                    if missed.event_type in TERMINAL_EVENT_TYPES:
+                        return
+
+                continue
+
+            delivered = received.sequence
+            yield format_event(received)
+
+            if received.event_type in TERMINAL_EVENT_TYPES:
+                return
     finally:
-        await subscription.aclose()
+        subscription.close()

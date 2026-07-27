@@ -1,17 +1,18 @@
 """Event publishing.
 
-Every event is persisted first and broadcast second. A subscriber therefore
-never sees an event that a rolled-back transaction did not actually produce,
-and a subscriber that connects late can replay everything from storage.
+Events are persisted inside the run's transaction and broadcast **after that
+transaction commits**, so a subscriber can never observe an event for a
+transition that was rolled back.
 
 Events deliberately carry conclusions only — summaries, commands, results,
-artifact ids, short justifications. Raw model reasoning is never published.
+artifact ids, short justifications. Raw model reasoning is never published, and
+every message is redacted before it is stored.
 """
 
 import asyncio
-from collections.abc import AsyncGenerator
-from contextlib import suppress
 from dataclasses import dataclass, field
+from types import TracebackType
+from typing import Self
 from uuid import UUID
 
 from code_conductor.domain.enums import (
@@ -22,13 +23,15 @@ from code_conductor.domain.enums import (
 )
 from code_conductor.domain.events import WorkflowEvent
 from code_conductor.persistence.repositories import EventRepository
+from code_conductor.providers.redaction import redact_secrets
 
 MAX_MESSAGE_LENGTH = 1_000
 SUBSCRIBER_QUEUE_SIZE = 512
 
 
 def _clip(message: str) -> str:
-    stripped = message.strip() or "(no message)"
+    # Redaction runs before storage: an event message can quote provider output.
+    stripped = redact_secrets(message).strip() or "(no message)"
 
     if len(stripped) <= MAX_MESSAGE_LENGTH:
         return stripped
@@ -36,54 +39,100 @@ def _clip(message: str) -> str:
     return f"{stripped[: MAX_MESSAGE_LENGTH - 3]}..."
 
 
-@dataclass
-class EventBroker:
-    """In-process fan-out of newly persisted events.
+class Subscription:
+    """A live feed of one run's events.
 
-    This is intentionally not a message queue: a single CodeConductor process
-    owns its runs, and the database is the durable log. Subscribers that miss
-    a broadcast recover by replaying from a sequence number.
+    This is a queue rather than an async generator on purpose: waiting on a
+    generator with a timeout cancels it, which would silently end the stream at
+    the first heartbeat.
     """
 
-    _subscribers: dict[UUID, set[asyncio.Queue[WorkflowEvent]]] = field(
-        default_factory=dict
-    )
-
-    def publish(self, event: WorkflowEvent) -> None:
-        for queue in tuple(self._subscribers.get(event.workflow_id, ())):
-            # A slow consumer must never stall the run that is producing.
-            with suppress(asyncio.QueueFull):
-                queue.put_nowait(event)
-
-    async def subscribe(
-        self,
-        workflow_id: UUID,
-    ) -> AsyncGenerator[WorkflowEvent, None]:
-        queue: asyncio.Queue[WorkflowEvent] = asyncio.Queue(
+    def __init__(self, broker: "EventBroker", workflow_id: UUID) -> None:
+        self._broker = broker
+        self._workflow_id = workflow_id
+        self.queue: asyncio.Queue[WorkflowEvent] = asyncio.Queue(
             maxsize=SUBSCRIBER_QUEUE_SIZE
         )
-        self._subscribers.setdefault(workflow_id, set()).add(queue)
+        # Set when the queue overflows. The reader then refills from storage
+        # instead of trusting the live feed, so a slow client loses nothing.
+        self.dropped = False
 
+    async def next_event(self, *, timeout: float) -> WorkflowEvent | None:
+        """Return the next event, or None when the wait times out."""
         try:
-            while True:
-                yield await queue.get()
-        finally:
-            listeners = self._subscribers.get(workflow_id)
-            if listeners is not None:
-                listeners.discard(queue)
-                if not listeners:
-                    self._subscribers.pop(workflow_id, None)
+            return await asyncio.wait_for(self.queue.get(), timeout=timeout)
+        except TimeoutError:
+            return None
+
+    def close(self) -> None:
+        self._broker.unsubscribe(self._workflow_id, self)
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self.close()
+
+
+@dataclass
+class EventBroker:
+    """In-process fan-out of committed events.
+
+    This is intentionally not a message queue: a single CodeConductor process
+    owns its runs, and the database is the durable log. A subscriber that misses
+    a broadcast recovers by replaying from a sequence number.
+    """
+
+    _subscribers: dict[UUID, set[Subscription]] = field(default_factory=dict)
+
+    def subscribe(self, workflow_id: UUID) -> Subscription:
+        subscription = Subscription(self, workflow_id)
+        self._subscribers.setdefault(workflow_id, set()).add(subscription)
+
+        return subscription
+
+    def unsubscribe(self, workflow_id: UUID, subscription: Subscription) -> None:
+        listeners = self._subscribers.get(workflow_id)
+
+        if listeners is None:
+            return
+
+        listeners.discard(subscription)
+
+        if not listeners:
+            self._subscribers.pop(workflow_id, None)
+
+    def publish(self, event: WorkflowEvent) -> None:
+        for subscription in tuple(self._subscribers.get(event.workflow_id, ())):
+            try:
+                subscription.queue.put_nowait(event)
+            except asyncio.QueueFull:
+                # A slow consumer must never stall the run producing events.
+                # Flagging the gap lets the reader recover from storage.
+                subscription.dropped = True
 
     def subscriber_count(self, workflow_id: UUID) -> int:
         return len(self._subscribers.get(workflow_id, ()))
 
 
 class EventPublisher:
-    """Persists an event, then broadcasts it."""
+    """Persists an event now and queues its broadcast for after the commit."""
 
-    def __init__(self, repository: EventRepository, broker: EventBroker) -> None:
+    def __init__(
+        self,
+        repository: EventRepository,
+        broker: EventBroker,
+        *,
+        outbox: list[WorkflowEvent] | None = None,
+    ) -> None:
         self._repository = repository
         self._broker = broker
+        self._outbox = outbox
 
     async def publish(
         self,
@@ -114,6 +163,10 @@ class EventPublisher:
         )
 
         stored = await self._repository.append(event)
-        self._broker.publish(stored)
+
+        if self._outbox is None:
+            self._broker.publish(stored)
+        else:
+            self._outbox.append(stored)
 
         return stored

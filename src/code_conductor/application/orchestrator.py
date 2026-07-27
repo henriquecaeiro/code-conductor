@@ -44,6 +44,7 @@ from code_conductor.domain.enums import (
     WorkflowStage,
     WorkflowStatus,
 )
+from code_conductor.domain.events import WorkflowEvent
 from code_conductor.domain.providers import ProviderHealth, ProviderUsage
 from code_conductor.domain.state import WorkflowState
 from code_conductor.domain.steps import StepRecord, utc_now
@@ -56,6 +57,7 @@ from code_conductor.persistence.repositories import ApprovalNotFoundError
 from code_conductor.persistence.uow import Database, UnitOfWork
 from code_conductor.providers.base import AgentProvider
 from code_conductor.providers.factory import create_agent_provider
+from code_conductor.providers.redaction import redact_secrets
 from code_conductor.providers.registry import get_output_model
 from code_conductor.routing.budget import (
     BudgetExceededError,
@@ -312,7 +314,7 @@ class RunOrchestrator:
 
     async def _fail_run(self, workflow_id: UUID, error: Exception) -> WorkflowState:
         """Mark a run failed after an unexpected error."""
-        message = f"{type(error).__name__}: {error}"
+        message = redact_secrets(f"{type(error).__name__}: {error}")
 
         async with self._deps.database.unit_of_work() as uow:
             state = await uow.repositories.workflows.require(workflow_id)
@@ -459,7 +461,17 @@ class RunOrchestrator:
     # ------------------------------------------------------------------
 
     def _publisher(self, uow: UnitOfWork) -> EventPublisher:
-        return EventPublisher(uow.repositories.events, self._deps.broker)
+        """Publish into an outbox drained after the transaction commits."""
+        outbox: list[WorkflowEvent] = []
+        broker = self._deps.broker
+
+        def broadcast() -> None:
+            for event in outbox:
+                broker.publish(event)
+
+        uow.after_commit.append(broadcast)
+
+        return EventPublisher(uow.repositories.events, broker, outbox=outbox)
 
     async def _granted_approvals(
         self,
@@ -683,7 +695,7 @@ class RunOrchestrator:
             )
 
         health = await self.refresh_health()
-        implementer_provider = self._implementer_provider(state)
+        implementer_provider = await self._implementer_provider(workflow_id)
 
         try:
             decision = self._router.route(
@@ -815,6 +827,19 @@ class RunOrchestrator:
         if control.cancelled:
             return await self.cancel(workflow_id, reason=control.reason)
 
+        if stage is WorkflowStage.IMPLEMENTATION:
+            violation = await self._agent_created_a_commit(workflow_id)
+
+            if violation is not None:
+                return await self._fail_step(
+                    workflow_id,
+                    stage=stage,
+                    role=role,
+                    code=ErrorCode.PERMISSION_DENIED,
+                    message=violation,
+                    step=step,
+                )
+
         return await self._record_agent_result(
             workflow_id,
             step=step,
@@ -824,24 +849,58 @@ class RunOrchestrator:
             decision_tier=decision.tier,
         )
 
-    def _implementer_provider(self, state: WorkflowState) -> ProviderName | None:
-        """Which provider implemented, so the reviewer can avoid it."""
-        report = state.implementation_report
+    async def _agent_created_a_commit(self, workflow_id: UUID) -> str | None:
+        """Detect an agent committing on its own.
 
-        if report is None:
+        Provider flags and prompts discourage it, but neither Codex nor Cursor
+        exposes a per-command denylist, so an agent with shell access could run
+        `git commit` inside its worktree. Committing belongs to CodeConductor
+        after a human approval, so a branch that moved on its own is a policy
+        violation and the run stops.
+        """
+        async with self._deps.database.unit_of_work() as uow:
+            context = await uow.repositories.workflows.git_context(workflow_id)
+
+        repository = context.get("repository_path")
+        worktree = context.get("worktree_path")
+        branch = context.get("task_branch")
+
+        if not repository or not worktree or not branch:
             return None
 
-        # The implementation is produced by the balanced tier's first healthy
-        # candidate; ask the router for the same decision it made.
-        try:
-            decision = self._router.route(
-                ModelRoutingRequest(agent_role=AgentRole.IMPLEMENTER),
-                health=self._health,
-            )
-        except NoAvailableProviderError:
+        manager = WorktreeManager(Path(repository))
+        handle = WorktreeHandle(
+            repository=Path(repository),
+            path=Path(worktree),
+            branch=branch,
+            base_branch=context.get("base_branch") or "main",
+        )
+        ahead = await manager.commits_ahead(handle)
+
+        if ahead == 0:
             return None
 
-        return decision.provider
+        return (
+            f"The implementer created {ahead} commit(s) on {branch}. "
+            "Agents may not commit: CodeConductor commits only after a human "
+            "approval."
+        )
+
+    async def _implementer_provider(self, workflow_id: UUID) -> ProviderName | None:
+        """Which provider actually implemented, so the reviewer can avoid it.
+
+        Read from the recorded step rather than recomputed: rerunning the router
+        with reconstructed inputs can yield a different provider, which would
+        silently let review land on the one that wrote the code.
+        """
+        async with self._deps.database.unit_of_work() as uow:
+            steps = await uow.repositories.steps.list_for(workflow_id)
+
+        for step in reversed(steps):
+            if step.stage is WorkflowStage.IMPLEMENTATION and step.provider:
+                return step.provider
+
+        return None
 
     def _timeout_for(self, provider: ProviderName) -> int:
         settings = self._deps.config.providers.get(provider)
@@ -1190,7 +1249,7 @@ class RunOrchestrator:
                             "status": StepStatus.FAILED,
                             "finished_at": utc_now(),
                             "error_code": code,
-                            "error_message": message[:2_000],
+                            "error_message": redact_secrets(message)[:2_000],
                             "session_id": session_id,
                         }
                     )
@@ -1199,7 +1258,7 @@ class RunOrchestrator:
             failed = state.model_copy(
                 update={
                     "status": WorkflowStatus.FAILED,
-                    "last_error": f"{code.value}: {message}"[:2_000],
+                    "last_error": redact_secrets(f"{code.value}: {message}")[:2_000],
                     "updated_at": utc_now(),
                 }
             )
@@ -1253,6 +1312,19 @@ class RunOrchestrator:
             else "fix: apply reviewed change"
         )
 
+        # A crash between the commit and persisting its sha would otherwise
+        # make a resume try again and fail on a now-clean worktree.
+        already_committed = await manager.commits_ahead(handle)
+
+        if already_committed and not await manager.has_changes(handle):
+            commit_sha = await manager.head_sha(handle)
+            return await self._finish_commit(
+                workflow_id,
+                commit_sha=commit_sha,
+                branch=branch,
+                resumed=True,
+            )
+
         try:
             commit_sha = await manager.commit(
                 handle,
@@ -1271,6 +1343,20 @@ class RunOrchestrator:
                 message=str(error),
             )
 
+        return await self._finish_commit(
+            workflow_id,
+            commit_sha=commit_sha,
+            branch=branch,
+        )
+
+    async def _finish_commit(
+        self,
+        workflow_id: UUID,
+        *,
+        commit_sha: str,
+        branch: str,
+        resumed: bool = False,
+    ) -> WorkflowState:
         async with self._deps.database.unit_of_work() as uow:
             await uow.repositories.workflows.set_git_context(
                 workflow_id,
@@ -1279,7 +1365,11 @@ class RunOrchestrator:
             await self._publisher(uow).publish(
                 workflow_id=workflow_id,
                 event_type=WorkflowEventType.COMMAND_FINISHED,
-                message=f"Created commit {commit_sha[:12]} on {branch}.",
+                message=(
+                    f"Reused existing commit {commit_sha[:12]} on {branch}."
+                    if resumed
+                    else f"Created commit {commit_sha[:12]} on {branch}."
+                ),
                 stage=WorkflowStage.REVIEW,
                 data={"commit_sha": commit_sha, "branch": branch},
             )
