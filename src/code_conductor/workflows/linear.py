@@ -41,7 +41,7 @@ async def product_owner_node(
         },
     )
 
-    response = await runtime.context.provider.execute(request)
+    response = await runtime.context.provider_for(request.role).execute(request)
 
     validated_output = validate_agent_response(
         request,
@@ -90,7 +90,7 @@ async def investigator_node(
         },
     )
 
-    response = await runtime.context.provider.execute(request)
+    response = await runtime.context.provider_for(request.role).execute(request)
 
     validated_output = validate_agent_response(
         request,
@@ -145,7 +145,7 @@ async def implementer_node(
         },
     )
 
-    response = await runtime.context.provider.execute(request)
+    response = await runtime.context.provider_for(request.role).execute(request)
     validated_output = validate_agent_response(request, response)
 
     if not isinstance(validated_output, ImplementationReport):
@@ -208,7 +208,7 @@ async def reviewer_node(
         },
     )
 
-    response = await runtime.context.provider.execute(request)
+    response = await runtime.context.provider_for(request.role).execute(request)
     validated_output = validate_agent_response(request, response)
 
     if not isinstance(validated_output, ReviewReport):
@@ -290,7 +290,7 @@ async def final_summary_node(
         },
     )
 
-    response = await runtime.context.provider.execute(request)
+    response = await runtime.context.provider_for(request.role).execute(request)
     validated_output = validate_agent_response(request, response)
 
     if not isinstance(validated_output, FinalSummary):

@@ -59,6 +59,59 @@ def fake_cli(
     return str(launcher)
 
 
+SEQUENCE_CLI_TEMPLATE = """\
+import pathlib
+import sys
+
+RESPONSES = {responses!r}
+COUNTER = pathlib.Path({counter!r})
+
+index = int(COUNTER.read_text()) if COUNTER.exists() else 0
+COUNTER.write_text(str(index + 1))
+
+sys.stdout.write(RESPONSES[min(index, len(RESPONSES) - 1)])
+sys.exit(0)
+"""
+
+
+def fake_cli_sequence(
+    directory: Path,
+    responses: list[str],
+    *,
+    name: str = "fake-sequence-cli",
+) -> str:
+    """Create a stand-in CLI that replays a different response per call.
+
+    A whole workflow can then run against one provider while each step
+    receives the payload its own contract expects.
+    """
+    if not responses:
+        raise ValueError("responses must contain at least one entry.")
+
+    counter = directory / f"{name}.count"
+    script = directory / f"{name}.py"
+    script.write_text(
+        SEQUENCE_CLI_TEMPLATE.format(responses=responses, counter=str(counter)),
+        encoding="utf-8",
+    )
+
+    if os.name == "nt":
+        launcher = directory / f"{name}.cmd"
+        launcher.write_text(
+            f'@echo off\r\n"{sys.executable}" "{script}" %*\r\n',
+            encoding="utf-8",
+        )
+    else:
+        launcher = directory / name
+        launcher.write_text(
+            f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n',
+            encoding="utf-8",
+        )
+        launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP)
+
+    return str(launcher)
+
+
 def provider_settings(
     name: ProviderName,
     *,
