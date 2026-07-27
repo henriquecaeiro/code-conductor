@@ -56,7 +56,13 @@ mypy_path = "src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+# Tests that spend a real provider quota are opt-in. The default suite is
+# fully offline and never contacts Cursor, Claude Code or Codex.
+addopts = "-ra -m 'not provider_smoke and not e2e_real'"
+markers = [
+    "provider_smoke: real call to an installed provider CLI (opt-in)",
+    "e2e_real: full pipeline against real provider CLIs (opt-in)",
+]
 
 [tool.fastapi]
 entrypoint = "code_conductor.main:app"
