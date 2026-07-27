@@ -415,7 +415,61 @@ def test_cursor_never_forces_command_approval() -> None:
 
     assert "--force" not in invocation.arguments
     assert "--yolo" not in invocation.arguments
+    assert "--auto-review" not in invocation.arguments
     assert "--mode" not in invocation.arguments
+
+
+def test_cursor_trusts_the_workspace_without_pre_approving_commands() -> None:
+    # `--trust` only lets a non-interactive run start; it does not pre-approve
+    # command execution the way `--force` / `--yolo` would.
+    invocation = cursor_provider().build_invocation(
+        specification_request(),
+        prompt="prompt",
+        model=None,
+        permissions=profile_for(AgentRole.PRODUCT_OWNER),
+        working_directory=None,
+        resume_session_id=None,
+    )
+
+    assert "--trust" in invocation.arguments
+    assert "--force" not in invocation.arguments
+    assert "--yolo" not in invocation.arguments
+
+
+def test_cursor_parses_the_real_result_envelope() -> None:
+    # Captured from a real `cursor-agent --print --output-format json` run.
+    stdout = json.dumps(
+        {
+            "type": "result",
+            "subtype": "success",
+            "is_error": False,
+            "duration_ms": 6050,
+            "result": '{"summary": "ok", "language": "Python"}',
+            "session_id": "f09af319-2f1d-49ee-b732-62202ee1ed88",
+            "request_id": "5dd5e72d-322c-4638-8325-6398443e09f2",
+            "usage": {
+                "inputTokens": 9630,
+                "outputTokens": 122,
+                "cacheReadTokens": 4820,
+                "cacheWriteTokens": 0,
+            },
+        }
+    )
+
+    execution = cursor_provider().parse_execution(
+        process_result(stdout=stdout),
+        model="composer-2.5",
+    )
+
+    assert execution.session_id == "f09af319-2f1d-49ee-b732-62202ee1ed88"
+    assert execution.reported_error is None
+    assert json.loads(execution.message_text)["language"] == "Python"
+
+    assert execution.usage is not None
+    assert execution.usage.input_tokens == 9630
+    assert execution.usage.output_tokens == 122
+    assert execution.usage.cached_input_tokens == 4820
+    assert execution.usage.duration_ms == 6050
 
 
 def test_cursor_parses_a_json_envelope() -> None:

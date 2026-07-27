@@ -12,6 +12,8 @@ model_tiers:
       - triage
       - contract transformation
     candidates:
+      - provider: cursor
+        model: composer-2.5
       - provider: codex
         model: gpt-5.4-mini
       - provider: claude
@@ -28,6 +30,8 @@ model_tiers:
         model: sonnet
       - provider: codex
         model: gpt-5.5
+      - provider: cursor
+        model: gpt-5.5-medium
 
   reasoning:
     purpose:
@@ -38,6 +42,8 @@ model_tiers:
     candidates:
       - provider: codex
         model: gpt-5.6-terra
+      - provider: cursor
+        model: gpt-5.6-sol-high
       - provider: claude
         model: sonnet
 

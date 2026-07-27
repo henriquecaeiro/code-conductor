@@ -21,6 +21,15 @@ def _as_int(value: object) -> int | None:
     return value if value >= 0 else None
 
 
+def _first_int(payload: dict[str, Any], keys: tuple[str, ...]) -> int | None:
+    for key in keys:
+        parsed = _as_int(payload.get(key))
+        if parsed is not None:
+            return parsed
+
+    return None
+
+
 def _first_string(payload: dict[str, Any], keys: tuple[str, ...]) -> str | None:
     for key in keys:
         value = payload.get(key)
@@ -83,7 +92,10 @@ class CursorCliProvider(CliAgentProvider):
         working_directory: Path | None,
         resume_session_id: str | None,
     ) -> CliInvocation:
-        arguments: list[str] = ["--print", "--output-format", "json"]
+        # `--trust` only marks the workspace as trusted so a non-interactive
+        # run can start. It is not `--force`/`--yolo`, which would pre-approve
+        # command execution; those are never passed.
+        arguments: list[str] = ["--print", "--output-format", "json", "--trust"]
 
         if permissions.read_only:
             # Plan mode is read-only: the agent may analyse but never edit.
@@ -129,7 +141,11 @@ class CursorCliProvider(CliAgentProvider):
 
             usage_payload = event.get("usage")
             if isinstance(usage_payload, dict):
-                usage = self._usage(usage_payload, model=model)
+                usage = self._usage(
+                    usage_payload,
+                    model=model,
+                    duration_ms=_as_int(event.get("duration_ms")) or 0,
+                )
 
             error = self._error_text(event)
             if error is not None:
@@ -143,14 +159,25 @@ class CursorCliProvider(CliAgentProvider):
             turns=1 if message_text else 0,
         )
 
-    def _usage(self, payload: dict[str, Any], *, model: str) -> ProviderUsage:
+    def _usage(
+        self,
+        payload: dict[str, Any],
+        *,
+        model: str,
+        duration_ms: int = 0,
+    ) -> ProviderUsage:
+        # The Cursor CLI reports usage in camelCase; snake_case is accepted too
+        # so a future envelope change does not silently drop the numbers.
         return ProviderUsage(
             provider=self.name,
             model=model or "unknown",
-            duration_ms=0,
-            input_tokens=_as_int(payload.get("input_tokens")),
-            output_tokens=_as_int(payload.get("output_tokens")),
-            cached_input_tokens=_as_int(payload.get("cached_input_tokens")),
+            duration_ms=duration_ms,
+            input_tokens=_first_int(payload, ("inputTokens", "input_tokens")),
+            output_tokens=_first_int(payload, ("outputTokens", "output_tokens")),
+            cached_input_tokens=_first_int(
+                payload,
+                ("cacheReadTokens", "cached_input_tokens"),
+            ),
         )
 
     def _error_text(self, event: dict[str, Any]) -> str | None:

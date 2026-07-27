@@ -13,7 +13,7 @@ roles:
     read_only: true
     fallback:
       - provider: cursor
-        model: null
+        model: composer-2.5
       - provider: claude
         model: sonnet
 
@@ -35,7 +35,7 @@ roles:
       - provider: claude
         model: sonnet
       - provider: cursor
-        model: null
+        model: gpt-5.5-medium
 
   reviewer:
     default_tier: reasoning

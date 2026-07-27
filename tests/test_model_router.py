@@ -1,7 +1,17 @@
 import pytest
 
 from code_conductor.config import default_config_directory, load_config
-from code_conductor.config.schema import CodeConductorConfig
+from code_conductor.config.schema import (
+    BudgetsConfig,
+    CodeConductorConfig,
+    ModelCandidate,
+    ModelsConfig,
+    ProvidersConfig,
+    ProviderSettings,
+    RoleRouting,
+    RoutingConfig,
+    TierSettings,
+)
 from code_conductor.domain.enums import (
     AgentRole,
     ErrorCode,
@@ -237,22 +247,66 @@ def test_routing_fails_when_nothing_is_available() -> None:
         router().route(request(AgentRole.IMPLEMENTER), health={})
 
 
-def test_cursor_is_never_selected_without_a_confirmed_model() -> None:
-    # Cursor ships with an empty allowlist, so it must never be chosen even
-    # when it reports a healthy, authenticated session.
-    decision = router().route(
-        request(AgentRole.PRODUCT_OWNER),
-        health=health(
-            ProviderName.CURSOR,
-            ProviderName.CODEX,
-            ProviderName.CLAUDE,
+def config_without_confirmed_models() -> CodeConductorConfig:
+    """Build a config whose second provider has no discovered model."""
+    return CodeConductorConfig(
+        providers=ProvidersConfig(
+            providers=(
+                ProviderSettings(
+                    name=ProviderName.CODEX,
+                    command="codex",
+                    allowed_models=("gpt-5.5",),
+                    default_model="gpt-5.5",
+                ),
+                ProviderSettings(
+                    name=ProviderName.CURSOR,
+                    command="cursor-agent",
+                    allowed_models=(),
+                    default_model=None,
+                ),
+            )
         ),
+        models=ModelsConfig(
+            model_tiers={
+                ModelTier.FAST: TierSettings(
+                    candidates=(
+                        ModelCandidate(provider=ProviderName.CURSOR),
+                        ModelCandidate(provider=ProviderName.CODEX, model="gpt-5.5"),
+                    )
+                ),
+                ModelTier.BALANCED: TierSettings(),
+                ModelTier.REASONING: TierSettings(),
+                ModelTier.PREMIUM: TierSettings(),
+            }
+        ),
+        routing=RoutingConfig(
+            roles={role: RoleRouting(default_tier=ModelTier.FAST) for role in AgentRole}
+        ),
+        budgets=BudgetsConfig(),
     )
 
-    assert decision.provider is not ProviderName.CURSOR
+
+def test_a_provider_without_a_confirmed_model_is_never_selected() -> None:
+    # Cursor is first in the tier but has no discovered identifier, so the
+    # router must skip it rather than invent one.
+    decision = ModelRouter(config_without_confirmed_models()).route(
+        request(AgentRole.PRODUCT_OWNER),
+        health=health(ProviderName.CURSOR, ProviderName.CODEX),
+    )
+
+    assert decision.provider is ProviderName.CODEX
+    assert decision.model == "gpt-5.5"
     assert all(
         step.provider is not ProviderName.CURSOR for step in decision.fallback_chain
     )
+
+
+def test_routing_fails_when_no_provider_has_a_confirmed_model() -> None:
+    with pytest.raises(NoAvailableProviderError):
+        ModelRouter(config_without_confirmed_models()).route(
+            request(AgentRole.PRODUCT_OWNER),
+            health=health(ProviderName.CURSOR),
+        )
 
 
 def test_a_model_missing_from_provider_health_is_skipped() -> None:

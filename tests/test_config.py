@@ -96,13 +96,53 @@ def test_only_the_implementer_may_write() -> None:
     assert writable_roles == {AgentRole.IMPLEMENTER}
 
 
-def test_cursor_declares_no_unverified_model() -> None:
+def test_every_default_model_is_inside_its_allowlist() -> None:
     config = load_config(CONFIG_DIRECTORY, environment={})
+
+    for settings in config.providers.providers:
+        if settings.default_model is None:
+            continue
+
+        assert settings.default_model in settings.allowed_models
+
+
+def test_a_provider_without_a_confirmed_model_is_accepted(tmp_path: Path) -> None:
+    # A CLI whose models have not been discovered yet must still load, with an
+    # empty allowlist, so nothing has to be invented to make the config valid.
+    directory = write_config(
+        tmp_path,
+        providers=MINIMAL_PROVIDERS
+        + "  - name: cursor\n    command: cursor-agent\n    allowed_models: []\n",
+        models=MINIMAL_MODELS,
+        routing=MINIMAL_ROUTING,
+        budgets=MINIMAL_BUDGETS,
+    )
+
+    config = load_config(directory, environment={})
     cursor = config.providers.get(ProviderName.CURSOR)
 
     assert cursor is not None
     assert cursor.allowed_models == ()
     assert cursor.default_model is None
+
+
+def test_a_default_model_outside_the_allowlist_is_rejected(tmp_path: Path) -> None:
+    directory = write_config(
+        tmp_path,
+        providers="""
+providers:
+  - name: mock
+    command: mock
+    allowed_models: [mock-deterministic]
+    default_model: invented-model
+""",
+        models=MINIMAL_MODELS,
+        routing=MINIMAL_ROUTING,
+        budgets=MINIMAL_BUDGETS,
+    )
+
+    with pytest.raises(ConfigurationError, match="not in its allowed models"):
+        load_config(directory, environment={})
 
 
 def test_environment_overrides_provider_settings(tmp_path: Path) -> None:
