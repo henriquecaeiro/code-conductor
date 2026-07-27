@@ -134,6 +134,52 @@ class EventSourceType(StrEnum):
 
 
 @unique
+class ProviderName(StrEnum):
+    MOCK = "mock"
+    CURSOR = "cursor"
+    CLAUDE = "claude"
+    CODEX = "codex"
+
+
+@unique
+class ModelTier(StrEnum):
+    FAST = "fast"
+    BALANCED = "balanced"
+    REASONING = "reasoning"
+    PREMIUM = "premium"
+
+
+@unique
+class ProviderSessionStatus(StrEnum):
+    ACTIVE = "active"
+    COMPLETED = "completed"
+    EXPIRED = "expired"
+    ABANDONED = "abandoned"
+
+
+@unique
+class ErrorCode(StrEnum):
+    PROVIDER_NOT_INSTALLED = "provider_not_installed"
+    PROVIDER_NOT_AUTHENTICATED = "provider_not_authenticated"
+    PROVIDER_UNAVAILABLE = "provider_unavailable"
+    PROVIDER_USAGE_LIMIT = "provider_usage_limit"
+    MODEL_NOT_AVAILABLE = "model_not_available"
+    MODEL_RESPONSE_INVALID = "model_response_invalid"
+    MODEL_OUTPUT_TOO_LARGE = "model_output_too_large"
+    PROCESS_TIMEOUT = "process_timeout"
+    PROCESS_CANCELLED = "process_cancelled"
+    PROCESS_EXIT_NON_ZERO = "process_exit_non_zero"
+    PERMISSION_DENIED = "permission_denied"
+    WORKTREE_CREATION_FAILED = "worktree_creation_failed"
+    WORKTREE_DIRTY = "worktree_dirty"
+    TEST_FAILURE = "test_failure"
+    REVIEW_REJECTED = "review_rejected"
+    HUMAN_APPROVAL_REQUIRED = "human_approval_required"
+    BUDGET_EXCEEDED = "budget_exceeded"
+    PREMIUM_APPROVAL_REQUIRED = "premium_approval_required"
+
+
+@unique
 class ArtifactType(StrEnum):
     USER_REQUEST = "user_request"
     TASK_SPECIFICATION = "task_specification"

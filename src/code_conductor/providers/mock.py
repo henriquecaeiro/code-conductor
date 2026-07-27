@@ -3,7 +3,8 @@ from enum import StrEnum
 from uuid import UUID
 
 from code_conductor.domain.agents import AgentRequest, AgentResponse
-from code_conductor.domain.enums import AgentRole, WorkflowStage
+from code_conductor.domain.enums import AgentRole, ProviderName, WorkflowStage
+from code_conductor.domain.providers import ProviderCapabilities, ProviderHealth
 from code_conductor.providers.base import AgentProvider
 from code_conductor.providers.registry import (
     OutputModelMismatchError,
@@ -11,6 +12,9 @@ from code_conductor.providers.registry import (
     UnknownOutputModelError,
     validate_output,
 )
+
+MOCK_PROVIDER_VERSION = "1.0.0"
+MOCK_MODEL = "mock-deterministic"
 
 
 class MockScenario(StrEnum):
@@ -42,11 +46,28 @@ class MockAgentProvider(AgentProvider):
         self._active_cancellations: dict[UUID, asyncio.Event] = {}
 
     @property
-    def name(self) -> str:
-        return "mock"
+    def name(self) -> ProviderName:
+        return ProviderName.MOCK
 
-    async def healthcheck(self) -> bool:
-        return True
+    async def discover_capabilities(self) -> ProviderCapabilities:
+        return ProviderCapabilities(
+            supports_json_output=True,
+            supports_cancellation=True,
+            supports_working_directory=False,
+        )
+
+    async def health_check(self) -> ProviderHealth:
+        return ProviderHealth(
+            provider=ProviderName.MOCK,
+            installed=True,
+            authenticated=True,
+            version=MOCK_PROVIDER_VERSION,
+            capabilities=await self.discover_capabilities(),
+            available_models=(MOCK_MODEL,),
+            limitations=(
+                "Responses are deterministic fixtures and never reach an AI service.",
+            ),
+        )
 
     async def cancel(self, request_id: UUID) -> bool:
         cancellation = self._active_cancellations.get(request_id)

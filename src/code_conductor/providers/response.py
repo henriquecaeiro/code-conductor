@@ -20,7 +20,9 @@ def validate_agent_response(
         raise AgentResponseError("Provider response request ID does not match request.")
 
     if response.workflow_id != request.workflow_id:
-        raise AgentResponseError("Provider response workflow ID does not match request.")
+        raise AgentResponseError(
+            "Provider response workflow ID does not match request."
+        )
 
     if response.role is not request.role:
         raise AgentResponseError("Provider response role does not match request.")
@@ -33,7 +35,9 @@ def validate_agent_response(
         )
 
     if response.output_model is None or response.output is None:
-        raise AgentResponseError("Successful provider response has no structured output.")
+        raise AgentResponseError(
+            "Successful provider response has no structured output."
+        )
 
     return validate_output(
         expected_model_name=request.expected_output_model,
