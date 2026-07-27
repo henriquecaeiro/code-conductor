@@ -167,9 +167,9 @@ class RunOrchestrator:
 
         return self._providers[name]
 
-    async def refresh_health(self, *, force: bool = False) -> dict[
-        ProviderName, ProviderHealth
-    ]:
+    async def refresh_health(
+        self, *, force: bool = False
+    ) -> dict[ProviderName, ProviderHealth]:
         """Probe every enabled provider once and cache the result.
 
         Health probes launch real processes, so they are cached for the life of
@@ -185,7 +185,9 @@ class RunOrchestrator:
                 continue
 
             try:
-                health[settings.name] = await self.provider(settings.name).health_check()
+                health[settings.name] = await self.provider(
+                    settings.name
+                ).health_check()
             except Exception:  # noqa: BLE001 - a broken CLI must not stop the rest
                 health[settings.name] = ProviderHealth(
                     provider=settings.name,
@@ -232,7 +234,9 @@ class RunOrchestrator:
 
         return state
 
-    async def cancel(self, workflow_id: UUID, *, reason: str = "Cancelled by the operator.") -> WorkflowState:
+    async def cancel(
+        self, workflow_id: UUID, *, reason: str = "Cancelled by the operator."
+    ) -> WorkflowState:
         """Cancel a run cooperatively and persist the decision."""
         control = self._controls.get(workflow_id)
 
@@ -262,7 +266,9 @@ class RunOrchestrator:
 
         return cancelled
 
-    async def drive(self, workflow_id: UUID, *, max_transitions: int = 40) -> WorkflowState:
+    async def drive(
+        self, workflow_id: UUID, *, max_transitions: int = 40
+    ) -> WorkflowState:
         """Advance a run until it needs a human, finishes, or fails.
 
         `max_transitions` is a loop guard, not a business rule: a planner bug
@@ -492,9 +498,7 @@ class RunOrchestrator:
                 approval_type=action.approval_type,
                 stage=action.stage or state.current_stage,
                 message=action.reason,
-                artifact_ids=tuple(
-                    artifact.artifact_id for artifact in artifacts[-5:]
-                ),
+                artifact_ids=tuple(artifact.artifact_id for artifact in artifacts[-5:]),
             )
 
             await uow.repositories.approvals.request(
@@ -610,7 +614,9 @@ class RunOrchestrator:
         async with self._deps.database.unit_of_work() as uow:
             state = await uow.repositories.workflows.require(workflow_id)
             git_context = await uow.repositories.workflows.git_context(workflow_id)
-            user_request = await uow.repositories.workflows.get_user_request(workflow_id)
+            user_request = await uow.repositories.workflows.get_user_request(
+                workflow_id
+            )
             usage_rows = await uow.repositories.usage.rows_for(workflow_id)
 
         ledger = BudgetLedger(self._deps.config.budgets.per_run)
@@ -715,11 +721,15 @@ class RunOrchestrator:
             workflow_id=workflow_id,
             role=role,
             stage=stage,
-            instruction=self._instruction(state, stage=stage, user_request=user_request),
+            instruction=self._instruction(
+                state, stage=stage, user_request=user_request
+            ),
             expected_output_model=OUTPUT_MODEL_FOR_STAGE[stage],
             attempt=state.attempt,
             timeout_seconds=self._timeout_for(decision.provider),
-            metadata=self._metadata(state, stage=stage, working_directory=working_directory),
+            metadata=self._metadata(
+                state, stage=stage, working_directory=working_directory
+            ),
         )
 
         control.active_provider = provider
@@ -980,7 +990,12 @@ class RunOrchestrator:
                 )
 
             session_id = response.metadata.get("session_id")
-            if isinstance(session_id, str) and session_id and step.provider and step.model:
+            if (
+                isinstance(session_id, str)
+                and session_id
+                and step.provider
+                and step.model
+            ):
                 from code_conductor.domain.providers import ProviderSession
 
                 await uow.repositories.sessions.record(
@@ -1096,11 +1111,7 @@ class RunOrchestrator:
             return summary
 
         return summary.model_copy(
-            update={
-                "artifact_ids": tuple(
-                    artifact.artifact_id for artifact in stored
-                )
-            }
+            update={"artifact_ids": tuple(artifact.artifact_id for artifact in stored)}
         )
 
     async def _fail_step(

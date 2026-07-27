@@ -73,9 +73,11 @@ class ArtifactStore:
         path = Path(reference.location)
 
         if not path.is_absolute():
-            path = self._root.parent / path if path.parts[:1] == (
-                self._root.name,
-            ) else Path(reference.location)
+            path = (
+                self._root.parent / path
+                if path.parts[:1] == (self._root.name,)
+                else Path(reference.location)
+            )
 
         return path.read_text(encoding="utf-8")
 
@@ -98,9 +100,7 @@ class ArtifactStore:
         suffix = _SUFFIXES.get(artifact_type, "txt")
         # The digest makes the id stable for identical content, so re-running a
         # step does not pile up duplicates of the same diff.
-        artifact_id = (
-            f"artifact-{_slug(label or artifact_type.value)}-{digest[:12]}"
-        )
+        artifact_id = f"artifact-{_slug(label or artifact_type.value)}-{digest[:12]}"
 
         existing = await repository.get(artifact_id)
         if existing is not None:

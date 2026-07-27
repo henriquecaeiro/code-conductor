@@ -78,7 +78,7 @@ def build(
             config=CONFIG,
             broker=EventBroker(),
             artifacts=ArtifactStore(tmp_path / "artifacts"),
-            provider_overrides=dict(providers),  # type: ignore[arg-type]
+            provider_overrides=dict(providers),
         )
     )
 
@@ -236,7 +236,10 @@ def test_the_implementer_and_reviewer_use_different_providers(tmp_path: Path) ->
 
         assert implementer.provider is ProviderName.CODEX
         assert reviewer.provider is ProviderName.CURSOR
-        assert implementer.provider is not reviewer.provider
+        assert {implementer.provider, reviewer.provider} == {
+            ProviderName.CODEX,
+            ProviderName.CURSOR,
+        }
         assert implementer.routing_reason
         assert reviewer.routing_reason
 
