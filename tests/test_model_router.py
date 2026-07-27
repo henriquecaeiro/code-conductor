@@ -73,7 +73,7 @@ def request(role: AgentRole, **kwargs: object) -> ModelRoutingRequest:
 def test_the_product_owner_uses_a_cheap_tier() -> None:
     decision = router().route(
         request(AgentRole.PRODUCT_OWNER),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.tier is ModelTier.FAST
@@ -83,7 +83,7 @@ def test_the_product_owner_uses_a_cheap_tier() -> None:
 def test_the_reviewer_defaults_to_a_reasoning_tier() -> None:
     decision = router().route(
         request(AgentRole.REVIEWER),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.tier is ModelTier.REASONING
@@ -92,7 +92,7 @@ def test_the_reviewer_defaults_to_a_reasoning_tier() -> None:
 def test_the_implementer_defaults_to_a_balanced_tier() -> None:
     decision = router().route(
         request(AgentRole.IMPLEMENTER),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.tier is ModelTier.BALANCED
@@ -106,33 +106,67 @@ def test_the_implementer_defaults_to_a_balanced_tier() -> None:
 def test_the_reviewer_never_runs_on_the_implementer_provider() -> None:
     decision = router().route(
         request(AgentRole.REVIEWER, implementer_provider=ProviderName.CODEX),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.provider is not ProviderName.CODEX
-    assert decision.provider is ProviderName.CLAUDE
+    assert decision.provider is ProviderName.CURSOR
     assert "independent" in decision.reason
+
+
+def test_the_default_pipeline_reviews_codex_work_with_cursor() -> None:
+    # The shipped configuration must produce an independent review out of the
+    # box: Codex implements, Cursor reviews.
+    available = health(ProviderName.CODEX, ProviderName.CURSOR)
+
+    implementation = router().route(request(AgentRole.IMPLEMENTER), health=available)
+    review = router().route(
+        request(AgentRole.REVIEWER, implementer_provider=implementation.provider),
+        health=available,
+    )
+
+    assert implementation.provider is ProviderName.CODEX
+    assert review.provider is ProviderName.CURSOR
+
+
+def test_claude_is_not_part_of_the_default_routing() -> None:
+    # Claude Code is optional and disabled, so a healthy Claude installation
+    # must still never be selected without explicit configuration.
+    for role in AgentRole:
+        decision = router().route(
+            request(role),
+            health=health(
+                ProviderName.CODEX,
+                ProviderName.CURSOR,
+                ProviderName.CLAUDE,
+            ),
+        )
+
+        assert decision.provider is not ProviderName.CLAUDE
+        assert all(
+            step.provider is not ProviderName.CLAUDE for step in decision.fallback_chain
+        )
 
 
 def test_the_reviewer_fallback_chain_excludes_the_implementer() -> None:
     decision = router().route(
-        request(AgentRole.REVIEWER, implementer_provider=ProviderName.CLAUDE),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        request(AgentRole.REVIEWER, implementer_provider=ProviderName.CURSOR),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     providers = {step.provider for step in decision.fallback_chain}
 
-    assert ProviderName.CLAUDE not in providers
+    assert ProviderName.CURSOR not in providers
     assert decision.provider is ProviderName.CODEX
 
 
 def test_the_implementer_is_not_restricted_by_distinctness() -> None:
     decision = router().route(
-        request(AgentRole.IMPLEMENTER, implementer_provider=ProviderName.CLAUDE),
-        health=health(ProviderName.CLAUDE),
+        request(AgentRole.IMPLEMENTER, implementer_provider=ProviderName.CODEX),
+        health=health(ProviderName.CODEX),
     )
 
-    assert decision.provider is ProviderName.CLAUDE
+    assert decision.provider is ProviderName.CODEX
 
 
 # ----------------------------------------------------------------------
@@ -143,7 +177,7 @@ def test_the_implementer_is_not_restricted_by_distinctness() -> None:
 def test_high_complexity_escalates_the_tier() -> None:
     decision = router().route(
         request(AgentRole.PRODUCT_OWNER, complexity=Complexity.HIGH),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.tier is ModelTier.REASONING
@@ -153,7 +187,7 @@ def test_high_complexity_escalates_the_tier() -> None:
 def test_high_risk_escalates_the_tier() -> None:
     decision = router().route(
         request(AgentRole.INVESTIGATOR, risk=RiskLevel.HIGH),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.tier is ModelTier.REASONING
@@ -168,7 +202,7 @@ def test_two_failures_escalate_the_tier() -> None:
                 ErrorCode.MODEL_RESPONSE_INVALID,
             ),
         ),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.tier is ModelTier.PREMIUM
@@ -181,7 +215,7 @@ def test_one_failure_does_not_escalate() -> None:
             AgentRole.IMPLEMENTER,
             previous_failures=(ErrorCode.PROCESS_TIMEOUT,),
         ),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.tier is ModelTier.BALANCED
@@ -190,7 +224,7 @@ def test_one_failure_does_not_escalate() -> None:
 def test_a_premium_tier_requires_authorization() -> None:
     decision = router().route(
         request(AgentRole.IMPLEMENTER, complexity=Complexity.HIGH),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.tier is ModelTier.PREMIUM
@@ -204,7 +238,7 @@ def test_an_authorized_premium_tier_does_not_require_approval() -> None:
             complexity=Complexity.HIGH,
             premium_authorized=True,
         ),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.escalation_required is False
@@ -217,7 +251,7 @@ def test_an_authorized_premium_tier_does_not_require_approval() -> None:
 
 def test_an_unhealthy_provider_is_skipped() -> None:
     available = health(ProviderName.CODEX)
-    available[ProviderName.CLAUDE] = unusable(ProviderName.CLAUDE)
+    available[ProviderName.CURSOR] = unusable(ProviderName.CURSOR)
 
     decision = router().route(request(AgentRole.IMPLEMENTER), health=available)
 
@@ -226,8 +260,8 @@ def test_an_unhealthy_provider_is_skipped() -> None:
 
 def test_an_excluded_provider_is_skipped() -> None:
     decision = router().route(
-        request(AgentRole.IMPLEMENTER, excluded_providers=(ProviderName.CLAUDE,)),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        request(AgentRole.IMPLEMENTER, excluded_providers=(ProviderName.CURSOR,)),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.provider is ProviderName.CODEX
@@ -236,7 +270,7 @@ def test_an_excluded_provider_is_skipped() -> None:
 def test_a_preferred_provider_is_used_when_healthy() -> None:
     decision = router().route(
         request(AgentRole.IMPLEMENTER, preferred_provider=ProviderName.CODEX),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
 
     assert decision.provider is ProviderName.CODEX
@@ -329,7 +363,7 @@ def test_a_model_missing_from_provider_health_is_skipped() -> None:
 def test_the_router_never_returns_an_unknown_model() -> None:
     decision = router().route(
         request(AgentRole.REVIEWER),
-        health=health(ProviderName.CODEX, ProviderName.CLAUDE),
+        health=health(ProviderName.CODEX, ProviderName.CURSOR),
     )
     settings = CONFIG.providers.get(decision.provider)
 

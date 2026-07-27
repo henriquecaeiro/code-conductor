@@ -1,8 +1,12 @@
 # Cost/benefit tiers used by the deterministic model router.
 #
 # Candidates are ordered: the router picks the first candidate whose provider
-# is currently healthy and whose model is allowed in config/providers.yaml.
-# An unknown model identifier is a configuration error, never a guess.
+# is enabled and currently healthy and whose model is allowed in
+# config/providers.yaml. An unknown model identifier is a configuration error,
+# never a guess.
+#
+# Only Codex and Cursor appear here. Claude Code is an optional integration and
+# stays out of the default routing until it is authenticated and enabled.
 
 model_tiers:
   fast:
@@ -16,8 +20,6 @@ model_tiers:
         model: composer-2.5
       - provider: codex
         model: gpt-5.4-mini
-      - provider: claude
-        model: sonnet
 
   balanced:
     purpose:
@@ -26,8 +28,8 @@ model_tiers:
       - tests
       - documentation
     candidates:
-      - provider: claude
-        model: sonnet
+      # Codex leads this tier so the Implementer lands on it, which keeps the
+      # Reviewer on Cursor through the distinct-provider rule.
       - provider: codex
         model: gpt-5.5
       - provider: cursor
@@ -40,12 +42,10 @@ model_tiers:
       - deep investigation
       - critical review
     candidates:
-      - provider: codex
-        model: gpt-5.6-terra
       - provider: cursor
         model: gpt-5.6-sol-high
-      - provider: claude
-        model: sonnet
+      - provider: codex
+        model: gpt-5.6-terra
 
   premium:
     purpose:
@@ -54,7 +54,7 @@ model_tiers:
       - repeated failures
       - high-risk architectural change
     candidates:
-      - provider: claude
-        model: opus
       - provider: codex
         model: gpt-5.6-sol
+      - provider: cursor
+        model: claude-opus-5-thinking-high

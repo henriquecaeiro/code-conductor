@@ -21,9 +21,8 @@ providers:
   - name: codex
     enabled: true
     command: codex
-    timeout_seconds: 600
+    timeout_seconds: 900
     # Discovered from the Codex CLI model cache on this host.
-    # Refresh with: python -m code_conductor.tools.discover_models codex
     allowed_models:
       - gpt-5.6-sol
       - gpt-5.6-terra
@@ -31,24 +30,13 @@ providers:
       - gpt-5.5
       - gpt-5.4
       - gpt-5.4-mini
-    default_model: gpt-5.6-terra
-
-  - name: claude
-    enabled: true
-    command: claude
-    timeout_seconds: 600
-    # Aliases documented by `claude --help` on the installed version.
-    allowed_models:
-      - sonnet
-      - opus
-    default_model: sonnet
+    default_model: gpt-5.5
 
   - name: cursor
     enabled: true
     command: cursor-agent
-    timeout_seconds: 600
-    # Reported by `cursor-agent models` on this authenticated account.
-    # Refresh with: python -m code_conductor.tools.discover_models cursor
+    timeout_seconds: 900
+    # Reported by `cursor-agent models` on the signed-in account.
     allowed_models:
       - auto
       - composer-2.5
@@ -58,3 +46,18 @@ providers:
       - cursor-grok-4.5-high
       - claude-opus-5-thinking-high
     default_model: composer-2.5
+
+  # Claude Code is an optional integration. It is disabled by default because
+  # it is not authenticated on this host, and CodeConductor must stay fully
+  # functional without it. Sign in with `claude auth login`, then set
+  # CODE_CONDUCTOR_CLAUDE_ENABLED=true (and add it back to config/models.yaml)
+  # to bring it into the routing.
+  - name: claude
+    enabled: false
+    command: claude
+    timeout_seconds: 900
+    # Aliases documented by `claude --help` on the installed version.
+    allowed_models:
+      - sonnet
+      - opus
+    default_model: sonnet
