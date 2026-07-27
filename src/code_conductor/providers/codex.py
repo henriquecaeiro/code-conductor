@@ -84,6 +84,16 @@ class CodexCliProvider(CliAgentProvider):
 
         arguments += ["--json", "--skip-git-repo-check"]
 
+        # Pin the reasoning effort instead of inheriting ~/.codex/config.toml.
+        # A global effort such as "max" is accepted by only some models and is
+        # rejected with a 400 by the rest, which would make routing depend on a
+        # setting CodeConductor does not own.
+        if self.settings.reasoning_effort:
+            arguments += [
+                "--config",
+                f'model_reasoning_effort="{self.settings.reasoning_effort}"',
+            ]
+
         # `codex exec resume` accepts neither --sandbox nor --cd: it continues
         # the original session, which already carries both.
         if not resuming:

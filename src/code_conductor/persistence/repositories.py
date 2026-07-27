@@ -87,6 +87,12 @@ class WorkflowRepository:
             # A gate opened just before the crash still stops the run.
             row.status = WorkflowStatus.WAITING_APPROVAL.value
 
+        if pending is not None:
+            # The aggregate requires a gate to belong to the stage the run sits
+            # in. The gate is the authority: it is what the human was asked
+            # about.
+            row.current_stage = pending.stage.value
+
         return mapping.row_to_workflow(
             row,
             pending_approval=pending,

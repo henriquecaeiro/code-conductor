@@ -272,6 +272,48 @@ def test_codex_resume_omits_options_it_does_not_accept(tmp_path: Path) -> None:
     assert "--model" in invocation.arguments
 
 
+def test_codex_pins_the_reasoning_effort_when_configured() -> None:
+    # Without this the CLI inherits the user's global effort, which some models
+    # reject outright with a 400.
+    provider = CodexCliProvider(
+        provider_settings(
+            ProviderName.CODEX,
+            command="codex",
+            allowed_models=("gpt-5.5",),
+            default_model="gpt-5.5",
+            reasoning_effort="medium",
+        )
+    )
+
+    invocation = provider.build_invocation(
+        specification_request(),
+        prompt="prompt",
+        model="gpt-5.5",
+        permissions=profile_for(AgentRole.PRODUCT_OWNER),
+        working_directory=None,
+        resume_session_id=None,
+    )
+
+    assert "--config" in invocation.arguments
+    assert 'model_reasoning_effort="medium"' in invocation.arguments
+
+
+def test_codex_leaves_the_effort_alone_when_not_configured() -> None:
+    invocation = codex_provider().build_invocation(
+        specification_request(),
+        prompt="prompt",
+        model="gpt-5.6-terra",
+        permissions=profile_for(AgentRole.PRODUCT_OWNER),
+        working_directory=None,
+        resume_session_id=None,
+    )
+
+    assert not any(
+        argument.startswith("model_reasoning_effort")
+        for argument in invocation.arguments
+    )
+
+
 def test_codex_puts_the_prompt_marker_last_without_resume() -> None:
     invocation = codex_provider().build_invocation(
         specification_request(),

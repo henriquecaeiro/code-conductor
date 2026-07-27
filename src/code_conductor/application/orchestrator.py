@@ -47,7 +47,11 @@ from code_conductor.domain.enums import (
 from code_conductor.domain.providers import ProviderHealth, ProviderUsage
 from code_conductor.domain.state import WorkflowState
 from code_conductor.domain.steps import StepRecord, utc_now
-from code_conductor.git.worktree import WorktreeHandle, WorktreeManager
+from code_conductor.git.worktree import (
+    WorktreeError,
+    WorktreeHandle,
+    WorktreeManager,
+)
 from code_conductor.persistence.repositories import ApprovalNotFoundError
 from code_conductor.persistence.uow import Database, UnitOfWork
 from code_conductor.providers.base import AgentProvider
@@ -284,19 +288,52 @@ class RunOrchestrator:
         control = self._controls.setdefault(workflow_id, RunControl())
         state: WorkflowState | None = None
 
-        for _ in range(max_transitions):
-            if control.cancelled:
-                return await self.cancel(workflow_id, reason=control.reason)
+        try:
+            for _ in range(max_transitions):
+                if control.cancelled:
+                    return await self.cancel(workflow_id, reason=control.reason)
 
-            state, progressed = await self.advance(workflow_id)
+                state, progressed = await self.advance(workflow_id)
 
-            if not progressed:
-                return state
+                if not progressed:
+                    return state
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:  # noqa: BLE001 - a hung run is the worst outcome
+            # Anything unexpected must still land the run in a terminal state.
+            # A run left mid-flight would wait for a transition that will never
+            # come, and no client could tell it apart from slow work.
+            return await self._fail_run(workflow_id, error)
 
         if state is None:
             state = await self.state(workflow_id)
 
         return state
+
+    async def _fail_run(self, workflow_id: UUID, error: Exception) -> WorkflowState:
+        """Mark a run failed after an unexpected error."""
+        message = f"{type(error).__name__}: {error}"
+
+        async with self._deps.database.unit_of_work() as uow:
+            state = await uow.repositories.workflows.require(workflow_id)
+            failed = state.model_copy(
+                update={
+                    "status": WorkflowStatus.FAILED,
+                    "pending_approval": None,
+                    "last_error": message[:2_000],
+                    "updated_at": utc_now(),
+                }
+            )
+            await uow.repositories.workflows.save(failed)
+            await uow.repositories.workflows.mark_finished(workflow_id)
+            await self._publisher(uow).publish(
+                workflow_id=workflow_id,
+                event_type=WorkflowEventType.RUN_FAILED,
+                message=message,
+                stage=state.current_stage,
+            )
+
+        return failed
 
     async def decide_approval(
         self,
@@ -1216,12 +1253,23 @@ class RunOrchestrator:
             else "fix: apply reviewed change"
         )
 
-        commit_sha = await manager.commit(
-            handle,
-            message=message,
-            workflow_id=workflow_id,
-            approval=approval,
-        )
+        try:
+            commit_sha = await manager.commit(
+                handle,
+                message=message,
+                workflow_id=workflow_id,
+                approval=approval,
+            )
+        except WorktreeError as error:
+            # An approved run that produced no change is an inconsistency worth
+            # surfacing, not something to paper over with an empty commit.
+            return await self._fail_step(
+                workflow_id,
+                stage=WorkflowStage.REVIEW,
+                role=AgentRole.IMPLEMENTER,
+                code=ErrorCode.WORKTREE_DIRTY,
+                message=str(error),
+            )
 
         async with self._deps.database.unit_of_work() as uow:
             await uow.repositories.workflows.set_git_context(

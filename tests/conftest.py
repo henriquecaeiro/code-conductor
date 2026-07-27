@@ -163,6 +163,7 @@ def provider_settings(
     allowed_models: tuple[str, ...] = (),
     default_model: str | None = None,
     timeout_seconds: int = 60,
+    reasoning_effort: str | None = None,
 ) -> ProviderSettings:
     """Build provider settings pointing at a stand-in CLI."""
     return ProviderSettings(
@@ -172,4 +173,5 @@ def provider_settings(
         timeout_seconds=timeout_seconds,
         allowed_models=allowed_models,
         default_model=default_model,
+        reasoning_effort=reasoning_effort,
     )

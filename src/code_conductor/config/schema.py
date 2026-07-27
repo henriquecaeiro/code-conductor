@@ -34,6 +34,14 @@ class ProviderSettings(ConfigModel):
         min_length=1,
         max_length=200,
     )
+    # Pinning the reasoning effort keeps a run reproducible. Without it the CLI
+    # inherits whatever the user set globally, and an effort one model accepts
+    # can be rejected outright by another.
+    reasoning_effort: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=40,
+    )
 
     @model_validator(mode="after")
     def validate_default_model(self) -> Self:
