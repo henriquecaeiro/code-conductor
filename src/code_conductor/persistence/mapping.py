@@ -85,6 +85,8 @@ def workflow_to_row(
 def row_to_workflow(
     row: WorkflowRow,
     *,
+    status: WorkflowStatus | None = None,
+    current_stage: WorkflowStage | None = None,
     pending_approval: ApprovalRequest | None = None,
     approval_history: tuple[ApprovalRecord, ...] = (),
     artifacts: tuple[ArtifactReference, ...] = (),
@@ -95,6 +97,10 @@ def row_to_workflow(
     The aggregate spans several tables: a run paused at a gate is only valid
     while it still carries that gate, so the pending approval has to be
     restored with it rather than looked up separately.
+
+    `status` and `current_stage` may be overridden by a caller that reconciled
+    them. They are passed in rather than written back onto the row, so a read
+    never persists a change.
     """
     return WorkflowState(
         pending_approval=pending_approval,
@@ -102,8 +108,12 @@ def row_to_workflow(
         artifacts=artifacts,
         event_sequence=event_sequence,
         workflow_id=UUID(row.workflow_id),
-        status=WorkflowStatus(row.status),
-        current_stage=WorkflowStage(row.current_stage),
+        status=status if status is not None else WorkflowStatus(row.status),
+        current_stage=(
+            current_stage
+            if current_stage is not None
+            else WorkflowStage(row.current_stage)
+        ),
         attempt=row.attempt,
         max_attempts=row.max_attempts,
         task_specification=(

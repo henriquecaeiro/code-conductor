@@ -18,6 +18,7 @@ from code_conductor.domain.enums import (
     ApprovalType,
     ModelTier,
     ProviderName,
+    WorkflowStage,
     WorkflowStatus,
 )
 from code_conductor.domain.events import WorkflowEvent
@@ -71,30 +72,33 @@ class WorkflowRepository:
         )
 
         pending = await approvals.pending_for(workflow_id)
+        stage = WorkflowStage(row.current_stage)
         status = WorkflowStatus(row.status)
 
-        # The gate table and the run row are written in the same transaction,
-        # but a process can die between them and a cancellation deliberately
-        # abandons an open gate. Reconcile on read so storage always yields a
-        # representable aggregate.
-        if pending is None and status is WorkflowStatus.WAITING_APPROVAL:
-            # The gate was decided; the run is runnable again.
-            row.status = WorkflowStatus.RUNNING.value
-        elif pending is not None and status in _TERMINAL_STATUSES:
-            # A finished run keeps no open gate: nobody will ever decide it.
+        # Reconciliation is computed locally and passed to the mapper. Writing
+        # it back onto `row` would make a plain read persist a change when the
+        # unit of work commits.
+        #
+        # The run row and its gate are written in one transaction, so they agree
+        # by construction. Only two cases need reconciling, and neither may
+        # invent a stage the run's own reports cannot support.
+        if pending is not None and status in _TERMINAL_STATUSES:
+            # Cancelling deliberately abandons an open gate: nobody will decide
+            # it now, so it is not part of the aggregate any more.
             pending = None
-        elif pending is not None and status is not WorkflowStatus.WAITING_APPROVAL:
-            # A gate opened just before the crash still stops the run.
-            row.status = WorkflowStatus.WAITING_APPROVAL.value
-
-        if pending is not None:
-            # The aggregate requires a gate to belong to the stage the run sits
-            # in. The gate is the authority: it is what the human was asked
-            # about.
-            row.current_stage = pending.stage.value
+        elif pending is not None and pending.stage is not stage:
+            # A gate that does not belong to the stage the run is in describes
+            # a transition this snapshot does not contain. Trust the run row and
+            # drop the gate rather than fabricate the stage around it.
+            pending = None
+        elif pending is None and status is WorkflowStatus.WAITING_APPROVAL:
+            # Nothing left to wait for.
+            status = WorkflowStatus.RUNNING
 
         return mapping.row_to_workflow(
             row,
+            status=status,
+            current_stage=stage,
             pending_approval=pending,
             approval_history=history,
             artifacts=await artifacts.list_for(workflow_id),
