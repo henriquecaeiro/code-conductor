@@ -35,6 +35,14 @@ from code_conductor.persistence.models import (
     WorkflowRow,
 )
 
+_TERMINAL_STATUSES = frozenset(
+    {
+        WorkflowStatus.COMPLETED,
+        WorkflowStatus.FAILED,
+        WorkflowStatus.CANCELLED,
+    }
+)
+
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
@@ -63,12 +71,21 @@ class WorkflowRepository:
         )
 
         pending = await approvals.pending_for(workflow_id)
+        status = WorkflowStatus(row.status)
 
-        # A gate decided while this process was down leaves the row marked as
-        # waiting with nothing to wait for. Reconcile on read so a restart
-        # recovers a runnable state instead of an unrepresentable one.
-        if pending is None and row.status == WorkflowStatus.WAITING_APPROVAL.value:
+        # The gate table and the run row are written in the same transaction,
+        # but a process can die between them and a cancellation deliberately
+        # abandons an open gate. Reconcile on read so storage always yields a
+        # representable aggregate.
+        if pending is None and status is WorkflowStatus.WAITING_APPROVAL:
+            # The gate was decided; the run is runnable again.
             row.status = WorkflowStatus.RUNNING.value
+        elif pending is not None and status in _TERMINAL_STATUSES:
+            # A finished run keeps no open gate: nobody will ever decide it.
+            pending = None
+        elif pending is not None and status is not WorkflowStatus.WAITING_APPROVAL:
+            # A gate opened just before the crash still stops the run.
+            row.status = WorkflowStatus.WAITING_APPROVAL.value
 
         return mapping.row_to_workflow(
             row,

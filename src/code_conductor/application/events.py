@@ -9,7 +9,7 @@ artifact ids, short justifications. Raw model reasoning is never published.
 """
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import suppress
 from dataclasses import dataclass, field
 from uuid import UUID
@@ -58,7 +58,7 @@ class EventBroker:
     async def subscribe(
         self,
         workflow_id: UUID,
-    ) -> AsyncIterator[WorkflowEvent]:
+    ) -> AsyncGenerator[WorkflowEvent, None]:
         queue: asyncio.Queue[WorkflowEvent] = asyncio.Queue(
             maxsize=SUBSCRIBER_QUEUE_SIZE
         )

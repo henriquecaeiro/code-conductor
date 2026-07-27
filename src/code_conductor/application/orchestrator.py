@@ -148,6 +148,13 @@ class RunOrchestrator:
         self._controls: dict[UUID, RunControl] = {}
         self._health: dict[ProviderName, ProviderHealth] = {}
         self._providers: dict[ProviderName, AgentProvider] = {}
+        # One transition at a time per run. Without this an approval arriving
+        # while a transition is in flight can interleave two writers and leave
+        # the aggregate inconsistent.
+        self._locks: dict[UUID, asyncio.Lock] = {}
+
+    def _lock(self, workflow_id: UUID) -> asyncio.Lock:
+        return self._locks.setdefault(workflow_id, asyncio.Lock())
 
     # ------------------------------------------------------------------
     # Providers and health
@@ -304,12 +311,9 @@ class RunOrchestrator:
         Deciding and clearing the gate happen in one transaction: a decision
         that was recorded but left the run marked as waiting would stall it.
         """
-        async with self._deps.database.unit_of_work() as uow:
-            workflow_id = await uow.repositories.approvals.workflow_of(approval_id)
+        workflow_id = await self._workflow_of(approval_id)
 
-            if workflow_id is None:
-                raise ApprovalNotFoundError(approval_id)
-
+        async with self._lock(workflow_id), self._deps.database.unit_of_work() as uow:
             record = await uow.repositories.approvals.decide(
                 approval_id,
                 decision=decision,
@@ -346,6 +350,15 @@ class RunOrchestrator:
 
         return reopened
 
+    async def _workflow_of(self, approval_id: UUID) -> UUID:
+        async with self._deps.database.unit_of_work() as uow:
+            workflow_id = await uow.repositories.approvals.workflow_of(approval_id)
+
+        if workflow_id is None:
+            raise ApprovalNotFoundError(approval_id)
+
+        return workflow_id
+
     async def resume(self, workflow_id: UUID) -> WorkflowState:
         """Continue a run that was paused, interrupted or restarted."""
         async with self._deps.database.unit_of_work() as uow:
@@ -376,6 +389,10 @@ class RunOrchestrator:
 
     async def advance(self, workflow_id: UUID) -> tuple[WorkflowState, bool]:
         """Perform one transition. Returns the state and whether it progressed."""
+        async with self._lock(workflow_id):
+            return await self._advance_locked(workflow_id)
+
+    async def _advance_locked(self, workflow_id: UUID) -> tuple[WorkflowState, bool]:
         async with self._deps.database.unit_of_work() as uow:
             state = await uow.repositories.workflows.require(workflow_id)
             granted = await self._granted_approvals(uow, workflow_id)
