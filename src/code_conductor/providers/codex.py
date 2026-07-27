@@ -82,7 +82,7 @@ class CodexCliProvider(CliAgentProvider):
         arguments: list[str] = ["exec"]
 
         if resume_session_id is not None:
-            arguments += ["resume", resume_session_id]
+            arguments.append("resume")
 
         arguments += ["--json", "--skip-git-repo-check"]
         arguments += [
@@ -95,6 +95,11 @@ class CodexCliProvider(CliAgentProvider):
 
         if working_directory is not None:
             arguments += ["--cd", str(working_directory)]
+
+        # `codex exec resume` takes its options before the session id:
+        #   codex exec resume [OPTIONS] <SESSION_ID> [PROMPT]
+        if resume_session_id is not None:
+            arguments.append(resume_session_id)
 
         # The prompt travels on stdin so no shell quoting can corrupt it.
         arguments.append("-")

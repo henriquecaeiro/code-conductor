@@ -248,7 +248,30 @@ def test_codex_resumes_a_session() -> None:
         resume_session_id="thread-123",
     )
 
-    assert invocation.arguments[:3] == ("exec", "resume", "thread-123")
+    # `codex exec resume` rejects options placed after the session id, so the
+    # id must be the last argument before the stdin marker.
+    assert invocation.arguments[:2] == ("exec", "resume")
+    assert invocation.arguments[-2:] == ("thread-123", "-")
+    assert "--sandbox" in invocation.arguments
+
+    session_index = invocation.arguments.index("thread-123")
+    sandbox_index = invocation.arguments.index("--sandbox")
+
+    assert sandbox_index < session_index
+
+
+def test_codex_puts_the_prompt_marker_last_without_resume() -> None:
+    invocation = codex_provider().build_invocation(
+        specification_request(),
+        prompt="prompt",
+        model="gpt-5.6-terra",
+        permissions=profile_for(AgentRole.PRODUCT_OWNER),
+        working_directory=None,
+        resume_session_id=None,
+    )
+
+    assert "resume" not in invocation.arguments
+    assert invocation.arguments[-1] == "-"
 
 
 # ----------------------------------------------------------------------
