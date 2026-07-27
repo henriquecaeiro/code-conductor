@@ -112,6 +112,7 @@ class MockAgentProvider(AgentProvider):
 
             output = self._output_for(
                 output_model_name,
+                attempt=request.attempt,
                 review_rejected=scenario is MockScenario.REVIEW_REJECTED,
             )
 
@@ -226,14 +227,18 @@ class MockAgentProvider(AgentProvider):
         self,
         model_name: str,
         *,
+        attempt: int,
         review_rejected: bool,
     ) -> dict[str, object]:
         outputs = {
             "TaskSpecification": _task_specification(),
             "InvestigationReport": _investigation_report(),
-            "ImplementationReport": _implementation_report(),
-            "ReviewReport": _review_report(rejected=review_rejected),
-            "FinalSummary": _final_summary(),
+            "ImplementationReport": _implementation_report(attempt=attempt),
+            "ReviewReport": _review_report(
+                attempt=attempt,
+                rejected=review_rejected,
+            ),
+            "FinalSummary": _final_summary(attempt=attempt),
         }
         return outputs[model_name]
 
@@ -318,10 +323,10 @@ def _investigation_report() -> dict[str, object]:
     }
 
 
-def _implementation_report() -> dict[str, object]:
+def _implementation_report(*, attempt: int) -> dict[str, object]:
     return {
         "summary": "Implemented deterministic mock execution and response validation.",
-        "attempt": 1,
+        "attempt": attempt,
         "changed_files": [
             {
                 "path": "src/code_conductor/providers/mock.py",
@@ -351,13 +356,13 @@ def _implementation_report() -> dict[str, object]:
     }
 
 
-def _review_report(*, rejected: bool) -> dict[str, object]:
+def _review_report(*, attempt: int, rejected: bool) -> dict[str, object]:
     criterion_status = "failed" if rejected else "passed"
     report: dict[str, object] = {
         "summary": (
             "The implementation was reviewed against the mock acceptance criteria."
         ),
-        "implementation_attempt": 1,
+        "implementation_attempt": attempt,
         "verdict": "rejected" if rejected else "approved",
         "reviewed_diff_artifact_id": "mock-diff-001",
         "acceptance_criteria": [
@@ -394,11 +399,11 @@ def _review_report(*, rejected: bool) -> dict[str, object]:
     return report
 
 
-def _final_summary() -> dict[str, object]:
+def _final_summary(*, attempt: int) -> dict[str, object]:
     return {
         "summary": "The deterministic provider workflow completed successfully.",
         "outcome": "All mock outputs were validated without contacting an AI service.",
-        "implementation_attempt": 1,
+        "implementation_attempt": attempt,
         "changed_files": ["src/code_conductor/providers/mock.py"],
         "tests_summary": "The mock provider tests completed successfully.",
         "artifact_ids": ["mock-diff-001", "mock-agent-output"],
