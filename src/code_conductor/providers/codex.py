@@ -79,25 +79,27 @@ class CodexCliProvider(CliAgentProvider):
         working_directory: Path | None,
         resume_session_id: str | None,
     ) -> CliInvocation:
-        arguments: list[str] = ["exec"]
-
-        if resume_session_id is not None:
-            arguments.append("resume")
+        resuming = resume_session_id is not None
+        arguments: list[str] = ["exec", "resume"] if resuming else ["exec"]
 
         arguments += ["--json", "--skip-git-repo-check"]
-        arguments += [
-            "--sandbox",
-            READ_ONLY_SANDBOX if permissions.read_only else WORKSPACE_WRITE_SANDBOX,
-        ]
+
+        # `codex exec resume` accepts neither --sandbox nor --cd: it continues
+        # the original session, which already carries both.
+        if not resuming:
+            arguments += [
+                "--sandbox",
+                READ_ONLY_SANDBOX if permissions.read_only else WORKSPACE_WRITE_SANDBOX,
+            ]
 
         if model:
             arguments += ["--model", model]
 
-        if working_directory is not None:
+        if working_directory is not None and not resuming:
             arguments += ["--cd", str(working_directory)]
 
-        # `codex exec resume` takes its options before the session id:
-        #   codex exec resume [OPTIONS] <SESSION_ID> [PROMPT]
+        # Options must come before the session id:
+        #   codex exec resume [OPTIONS] [SESSION_ID] [PROMPT]
         if resume_session_id is not None:
             arguments.append(resume_session_id)
 

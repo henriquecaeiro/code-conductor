@@ -1,6 +1,6 @@
 import re
 from abc import abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from uuid import UUID
 
@@ -440,6 +440,10 @@ class CliAgentProvider(AgentProvider):
 
             if execution.session_id is not None:
                 session_id = execution.session_id
+            elif session_id is not None:
+                # A correction attempt continues the same provider session, so
+                # the id stays reportable even when that attempt fails.
+                execution = replace(execution, session_id=session_id)
 
             if not result.succeeded or execution.reported_error:
                 code = self.classify_error(result, execution)

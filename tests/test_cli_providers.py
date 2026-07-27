@@ -252,12 +252,24 @@ def test_codex_resumes_a_session() -> None:
     # id must be the last argument before the stdin marker.
     assert invocation.arguments[:2] == ("exec", "resume")
     assert invocation.arguments[-2:] == ("thread-123", "-")
-    assert "--sandbox" in invocation.arguments
 
-    session_index = invocation.arguments.index("thread-123")
-    sandbox_index = invocation.arguments.index("--sandbox")
 
-    assert sandbox_index < session_index
+def test_codex_resume_omits_options_it_does_not_accept(tmp_path: Path) -> None:
+    # `codex exec resume` supports neither --sandbox nor --cd; it continues the
+    # original session, which already carries both.
+    invocation = codex_provider().build_invocation(
+        implementer_request(),
+        prompt="prompt",
+        model="gpt-5.6-terra",
+        permissions=profile_for(AgentRole.IMPLEMENTER),
+        working_directory=tmp_path,
+        resume_session_id="thread-123",
+    )
+
+    assert "--sandbox" not in invocation.arguments
+    assert "--cd" not in invocation.arguments
+    assert "--json" in invocation.arguments
+    assert "--model" in invocation.arguments
 
 
 def test_codex_puts_the_prompt_marker_last_without_resume() -> None:
@@ -748,6 +760,37 @@ def test_execute_can_be_cancelled(tmp_path: Path) -> None:
         assert response.error_code == ErrorCode.PROCESS_CANCELLED.value
 
     asyncio.run(main())
+
+
+def test_a_session_survives_a_failed_correction_attempt(tmp_path: Path) -> None:
+    # The first run opens a session but returns prose, so a correction attempt
+    # follows. Even when that attempt fails, the session must stay reportable.
+    stdout = "\n".join(
+        [
+            json.dumps(
+                {"type": "thread.started", "thread_id": "thread-persisted"},
+            ),
+            json.dumps(
+                {
+                    "type": "item.completed",
+                    "item": {
+                        "id": "1",
+                        "type": "agent_message",
+                        "text": "I cannot help.",
+                    },
+                }
+            ),
+        ]
+    )
+    provider = codex_provider(
+        command=fake_cli(tmp_path, name="codex-session", stdout=stdout)
+    )
+
+    response = asyncio.run(provider.execute(specification_request()))
+
+    assert response.success is False
+    assert response.error_code == ErrorCode.MODEL_RESPONSE_INVALID.value
+    assert response.metadata["session_id"] == "thread-persisted"
 
 
 def test_cancelling_an_unknown_request_is_reported(tmp_path: Path) -> None:
