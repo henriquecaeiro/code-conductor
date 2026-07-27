@@ -1,0 +1,54 @@
+# Provider installations available to CodeConductor.
+#
+# Every value here is verified against the CLI actually installed on the host.
+# Nothing in this file requires a paid API key: each CLI authenticates with the
+# subscription the user already signed in to.
+#
+# Override any entry with environment variables, for example:
+#   CODE_CONDUCTOR_CODEX_ENABLED=false
+#   CODE_CONDUCTOR_CODEX_COMMAND=codex
+
+providers:
+  - name: mock
+    enabled: true
+    command: mock
+    timeout_seconds: 60
+    # The mock provider never launches a process.
+    allowed_models:
+      - mock-deterministic
+    default_model: mock-deterministic
+
+  - name: codex
+    enabled: true
+    command: codex
+    timeout_seconds: 600
+    # Discovered from the Codex CLI model cache on this host.
+    # Refresh with: python -m code_conductor.tools.discover_models codex
+    allowed_models:
+      - gpt-5.6-sol
+      - gpt-5.6-terra
+      - gpt-5.6-luna
+      - gpt-5.5
+      - gpt-5.4
+      - gpt-5.4-mini
+    default_model: gpt-5.6-terra
+
+  - name: claude
+    enabled: true
+    command: claude
+    timeout_seconds: 600
+    # Aliases documented by `claude --help` on the installed version.
+    allowed_models:
+      - sonnet
+      - opus
+    default_model: sonnet
+
+  - name: cursor
+    enabled: true
+    command: cursor-agent
+    timeout_seconds: 600
+    # Intentionally empty: `cursor-agent models` requires an authenticated
+    # session, so no identifier is recorded until discovery confirms it.
+    # Populate with: python -m code_conductor.tools.discover_models cursor
+    allowed_models: []
+    default_model: null

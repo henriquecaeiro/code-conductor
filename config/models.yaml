@@ -1,0 +1,54 @@
+# Cost/benefit tiers used by the deterministic model router.
+#
+# Candidates are ordered: the router picks the first candidate whose provider
+# is currently healthy and whose model is allowed in config/providers.yaml.
+# An unknown model identifier is a configuration error, never a guess.
+
+model_tiers:
+  fast:
+    purpose:
+      - classification
+      - summarization
+      - triage
+      - contract transformation
+    candidates:
+      - provider: codex
+        model: gpt-5.4-mini
+      - provider: claude
+        model: sonnet
+
+  balanced:
+    purpose:
+      - routine investigation
+      - directed implementation
+      - tests
+      - documentation
+    candidates:
+      - provider: claude
+        model: sonnet
+      - provider: codex
+        model: gpt-5.5
+
+  reasoning:
+    purpose:
+      - complex bugs
+      - architecture
+      - deep investigation
+      - critical review
+    candidates:
+      - provider: codex
+        model: gpt-5.6-terra
+      - provider: claude
+        model: sonnet
+
+  premium:
+    purpose:
+      - escalation
+      - deadlock between agents
+      - repeated failures
+      - high-risk architectural change
+    candidates:
+      - provider: claude
+        model: opus
+      - provider: codex
+        model: gpt-5.6-sol

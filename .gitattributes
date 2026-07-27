@@ -1,0 +1,10 @@
+# Normalize line endings so formatting checks behave the same on every platform.
+* text=auto eol=lf
+
+# Binary assets must never be normalized.
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
