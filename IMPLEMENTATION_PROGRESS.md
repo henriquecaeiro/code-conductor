@@ -62,6 +62,33 @@ executing the system against real CLIs, which is why the real suites exist.
 8. **Cursor requires workspace trust** for non-interactive use. `--trust` is
    passed; `--force` / `--yolo` deliberately are not.
 
+## Findings from the independent review
+
+Cursor reviewed the change with no knowledge of how it was written, and
+rejected it. Every blocking finding was fixed, each with a regression test in
+`tests/test_review_fixes.py`.
+
+| Finding | Fix |
+|---|---|
+| Review independence was recomputed from the router, so it could pick a different provider than the one that actually implemented | Read the provider from the recorded implementation step |
+| An agent with shell access could run `git commit` itself; neither Codex nor Cursor exposes a per-command denylist | Detect a task branch that moved on its own and stop the run |
+| Persisted error text and event messages bypassed redaction | Redact both; also un-anchor the pattern, since a secret assignment quoted inside a message used to survive |
+| The commit transition was not crash-idempotent | Recognise an existing commit on resume instead of retrying and failing on a clean worktree |
+| A dropped live event advanced the SSE cursor past it | Recover the missing range from storage whenever a gap appears |
+| Events were broadcast before their transaction committed | Broadcast from an outbox drained after commit |
+| Waiting on the subscription with a timeout cancelled it, ending an idle stream at its first heartbeat | Wait on a queue instead of an async generator |
+
+Findings accepted as limitations rather than fixed:
+
+- **No API authentication**, and `decided_by` is client-supplied. The API is
+  scoped to localhost. Real multi-user approval would need authentication and a
+  verified identity — recorded in the roadmap.
+- **Workflow-global artifact ids.** Identical content in two runs shares an id.
+  That is intentional deduplication today; scoping ids per run is roadmapped.
+- **Background tasks are cancelled without awaiting cleanup** when a run is
+  replaced or the app shuts down. The provider process tree is still killed via
+  the cancellation token.
+
 ## Known limitations
 
 - **Claude Code is optional and disabled.** It is installed on the development
@@ -84,9 +111,12 @@ executing the system against real CLIs, which is why the real suites exist.
 
 ## Roadmap
 
-1. Re-investigation as an escalation path before giving up on a run.
-2. Provider session resume across attempts, using the persisted session ids.
-3. A minimal web UI over the existing SSE stream.
-4. PostgreSQL verification and a concurrency test at scale.
-5. API authentication, if it ever runs anywhere but localhost.
-6. Diff artifacts captured per attempt, not only the final one.
+1. API authentication and a verified approver identity, before this runs
+   anywhere but localhost.
+2. Re-investigation as an escalation path before giving up on a run.
+3. Provider session resume across attempts, using the persisted session ids.
+4. Workflow-scoped artifact ids.
+5. Awaiting background task cleanup on shutdown rather than cancelling.
+6. A minimal web UI over the existing SSE stream.
+7. PostgreSQL verification and a concurrency test at scale.
+8. Diff artifacts captured per attempt, not only the final one.
