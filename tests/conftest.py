@@ -4,7 +4,10 @@ import sys
 from pathlib import Path
 
 from code_conductor.config.schema import ProviderSettings
-from code_conductor.domain.enums import ProviderName
+from code_conductor.domain.agents import AgentRequest, AgentResponse
+from code_conductor.domain.enums import AgentRole, ProviderName
+from code_conductor.domain.providers import ProviderHealth
+from code_conductor.providers.mock import MockAgentProvider
 
 FAKE_CLI_TEMPLATE = """\
 import sys
@@ -110,6 +113,47 @@ def fake_cli_sequence(
         launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP)
 
     return str(launcher)
+
+
+class ScriptedProvider(MockAgentProvider):
+    """A mock provider wearing another provider's identity.
+
+    Routing and review independence are decided by provider *name*, so offline
+    tests need a deterministic provider that can claim to be Codex or Cursor
+    without ever launching a CLI.
+    """
+
+    def __init__(
+        self,
+        name: ProviderName,
+        *,
+        models: tuple[str, ...] = ("scripted-model",),
+        scenario: str = "success",
+        usable: bool = True,
+    ) -> None:
+        super().__init__(scenario=scenario)
+        self._identity = name
+        self._models = models
+        self._usable = usable
+        self.calls: list[tuple[AgentRole, int]] = []
+
+    @property
+    def name(self) -> ProviderName:
+        return self._identity
+
+    async def health_check(self) -> ProviderHealth:
+        return ProviderHealth(
+            provider=self._identity,
+            installed=True,
+            authenticated=self._usable,
+            version="scripted",
+            available_models=self._models if self._usable else (),
+        )
+
+    async def execute(self, request: AgentRequest) -> AgentResponse:
+        self.calls.append((request.role, request.attempt))
+
+        return await super().execute(request)
 
 
 def provider_settings(

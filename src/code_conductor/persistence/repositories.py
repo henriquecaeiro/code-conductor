@@ -62,9 +62,17 @@ class WorkflowRepository:
             if (record := mapping.row_to_approval_record(approval_row)) is not None
         )
 
+        pending = await approvals.pending_for(workflow_id)
+
+        # A gate decided while this process was down leaves the row marked as
+        # waiting with nothing to wait for. Reconcile on read so a restart
+        # recovers a runnable state instead of an unrepresentable one.
+        if pending is None and row.status == WorkflowStatus.WAITING_APPROVAL.value:
+            row.status = WorkflowStatus.RUNNING.value
+
         return mapping.row_to_workflow(
             row,
-            pending_approval=await approvals.pending_for(workflow_id),
+            pending_approval=pending,
             approval_history=history,
             artifacts=await artifacts.list_for(workflow_id),
             event_sequence=await events.last_sequence(workflow_id),
