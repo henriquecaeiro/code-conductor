@@ -3,10 +3,12 @@ from code_conductor.domain.approvals import ApprovalRecord, ApprovalRequest
 from code_conductor.domain.artifacts import ArtifactReference
 from code_conductor.domain.base import DomainModel
 from code_conductor.domain.enums import (
+    TERMINAL_EVENT_TYPES,
     AcceptanceCriterionStatus,
     AgentPermission,
     AgentRole,
     ApprovalDecision,
+    ApprovalStatus,
     ApprovalType,
     ArtifactType,
     ErrorCode,
@@ -18,6 +20,7 @@ from code_conductor.domain.enums import (
     ProviderSessionStatus,
     ReviewFindingSeverity,
     ReviewVerdict,
+    StepStatus,
     TestStatus,
     WorkflowEventType,
     WorkflowStage,
@@ -67,6 +70,7 @@ __all__ = (
     "ApprovalDecision",
     "ApprovalRecord",
     "ApprovalRequest",
+    "ApprovalStatus",
     "ApprovalType",
     "ArtifactReference",
     "ArtifactType",
@@ -93,6 +97,8 @@ __all__ = (
     "ProviderSessionStatus",
     "ProviderUsage",
     "RETRYABLE_ERROR_CODES",
+    "StepStatus",
+    "TERMINAL_EVENT_TYPES",
     "ReviewFinding",
     "ReviewFindingSeverity",
     "ReviewReport",

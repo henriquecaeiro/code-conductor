@@ -51,7 +51,7 @@ def test_agent_event_requires_agent_role() -> None:
         WorkflowEvent(
             workflow_id=uuid4(),
             sequence=1,
-            event_type=WorkflowEventType.STAGE_STARTED,
+            event_type=WorkflowEventType.STEP_STARTED,
             source=EventSourceType.AGENT,
             stage=WorkflowStage.INVESTIGATION,
             message="Investigation started.",
@@ -66,7 +66,7 @@ def test_non_agent_event_rejects_agent_role() -> None:
         WorkflowEvent(
             workflow_id=uuid4(),
             sequence=1,
-            event_type=WorkflowEventType.WORKFLOW_STARTED,
+            event_type=WorkflowEventType.RUN_STARTED,
             source=EventSourceType.SYSTEM,
             agent_role=AgentRole.PRODUCT_OWNER,
             message="Workflow started.",
@@ -81,7 +81,7 @@ def test_workflow_event_requires_timezone_aware_timestamp() -> None:
         WorkflowEvent(
             workflow_id=uuid4(),
             sequence=1,
-            event_type=WorkflowEventType.WORKFLOW_STARTED,
+            event_type=WorkflowEventType.RUN_STARTED,
             occurred_at=datetime(2026, 7, 21, 10, 30),
             source=EventSourceType.SYSTEM,
             message="Workflow started.",
@@ -93,7 +93,7 @@ def test_workflow_event_requires_positive_sequence() -> None:
         WorkflowEvent(
             workflow_id=uuid4(),
             sequence=0,
-            event_type=WorkflowEventType.WORKFLOW_STARTED,
+            event_type=WorkflowEventType.RUN_STARTED,
             source=EventSourceType.SYSTEM,
             message="Workflow started.",
         )

@@ -5,6 +5,7 @@ from code_conductor.domain.enums import (
     AgentPermission,
     AgentRole,
     ApprovalDecision,
+    ApprovalStatus,
     ApprovalType,
     ArtifactType,
     EventSourceType,
@@ -12,6 +13,7 @@ from code_conductor.domain.enums import (
     HypothesisStatus,
     ReviewFindingSeverity,
     ReviewVerdict,
+    StepStatus,
     WorkflowEventType,
     WorkflowStage,
     WorkflowStatus,
@@ -108,25 +110,49 @@ def test_approval_decision_values_are_stable() -> None:
 
 def test_workflow_event_type_values_are_stable() -> None:
     assert [event_type.value for event_type in WorkflowEventType] == [
-        "workflow_started",
-        "stage_started",
-        "stage_completed",
-        "action_started",
-        "action_completed",
+        "run_created",
+        "run_started",
+        "step_started",
+        "step_completed",
+        "provider_selected",
+        "model_selected",
+        "provider_process_started",
+        "provider_output_received",
+        "agent_response_validated",
         "command_started",
-        "command_completed",
+        "command_finished",
         "test_started",
-        "test_completed",
+        "test_finished",
         "artifact_created",
+        "review_approved",
+        "review_rejected",
         "approval_required",
         "approval_approved",
         "approval_rejected",
-        "review_rejected",
-        "review_approved",
-        "escalation_required",
-        "workflow_completed",
-        "workflow_failed",
-        "workflow_cancelled",
+        "run_paused",
+        "run_resumed",
+        "run_cancelled",
+        "run_failed",
+        "run_escalated",
+        "run_completed",
+    ]
+
+
+def test_step_status_values_are_stable() -> None:
+    assert [status.value for status in StepStatus] == [
+        "pending",
+        "running",
+        "completed",
+        "failed",
+        "cancelled",
+    ]
+
+
+def test_approval_status_values_are_stable() -> None:
+    assert [status.value for status in ApprovalStatus] == [
+        "pending",
+        "approved",
+        "rejected",
     ]
 
 
