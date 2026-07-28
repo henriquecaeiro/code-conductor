@@ -30,7 +30,7 @@ describe("NewRunPage", () => {
     const user = userEvent.setup();
     renderNewRun();
 
-    await user.click(screen.getByRole("button", { name: "Criar execução" }));
+    await user.click(screen.getByRole("button", { name: "Criar sessão" }));
 
     expect(
       await screen.findByText("A solicitação deve ter pelo menos 5 caracteres."),
@@ -49,7 +49,7 @@ describe("NewRunPage", () => {
       screen.getByLabelText("Caminho do repositório"),
       "C:/DEV/sample-repo",
     );
-    await user.click(screen.getByRole("button", { name: "Criar execução" }));
+    await user.click(screen.getByRole("button", { name: "Criar sessão" }));
 
     await waitFor(() => {
       expect(screen.getByText(`Detalhe ${RUN_ID}`)).toBeInTheDocument();

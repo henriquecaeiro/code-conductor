@@ -44,8 +44,8 @@ describe("RunsListPage", () => {
       name: labels.runs.filterStatus,
     });
     await user.click(select);
-    await user.click(await screen.findByRole("option", { name: "Em execução" }));
+    await user.click(await screen.findByRole("option", { name: "Em andamento" }));
 
-    expect(select).toHaveTextContent("Em execução");
+    expect(select).toHaveTextContent("Em andamento");
   });
 });

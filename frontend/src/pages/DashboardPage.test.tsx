@@ -23,7 +23,7 @@ describe("DashboardPage", () => {
     renderWithProviders(<DashboardPage />);
 
     expect(await screen.findByRole("heading", { name: "Painel" })).toBeInTheDocument();
-    expect(await screen.findByText("Total de execuções")).toBeInTheDocument();
+    expect(await screen.findByText("Total de sessões")).toBeInTheDocument();
     expect(screen.getAllByText("1").length).toBeGreaterThan(0);
   });
 });
