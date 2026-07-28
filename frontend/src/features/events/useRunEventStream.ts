@@ -12,6 +12,25 @@ interface UseRunEventStreamOptions {
 
 const MAX_RECONNECT_ATTEMPTS = 8;
 const BASE_RECONNECT_MS = 1000;
+const OFFLINE_POLL_MS = 15_000;
+
+const INVALIDATE_EVENT_TYPES = new Set([
+  "step_started",
+  "provider_selected",
+  "model_selected",
+  "provider_process_started",
+  "provider_output_received",
+  "agent_response_validated",
+  "step_completed",
+  "approval_required",
+  "approval_approved",
+  "approval_rejected",
+  "review_approved",
+  "review_rejected",
+  "run_failed",
+  "run_completed",
+  "run_cancelled",
+]);
 
 function parseSsePayload(data: string): EventView | null {
   try {
@@ -46,6 +65,7 @@ export function useRunEventStream(
   const eventSourceRef = useRef<EventSource | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const connectRef = useRef<() => void>(() => undefined);
+  const mountedRef = useRef(false);
 
   const invalidateRunQueries = useCallback(() => {
     void queryClient.invalidateQueries({
@@ -59,6 +79,12 @@ export function useRunEventStream(
     });
     void queryClient.invalidateQueries({
       queryKey: queryKeys.runs.events(runId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.runs.artifacts(runId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.runs.usage(runId),
     });
     void queryClient.invalidateQueries({ queryKey: queryKeys.runs.all() });
   }, [queryClient, runId]);
@@ -80,15 +106,7 @@ export function useRunEventStream(
 
       onEvent?.(event);
 
-      if (
-        event.event_type === "approval_required" ||
-        event.event_type === "approval_approved" ||
-        event.event_type === "approval_rejected" ||
-        event.event_type === "run_completed" ||
-        event.event_type === "run_failed" ||
-        event.event_type === "run_cancelled" ||
-        event.event_type === "step_completed"
-      ) {
+      if (INVALIDATE_EVENT_TYPES.has(event.event_type)) {
         invalidateRunQueries();
       }
     },
@@ -96,7 +114,7 @@ export function useRunEventStream(
   );
 
   const connect = useCallback(() => {
-    if (!enabled || !runId) {
+    if (!enabled || !runId || !mountedRef.current) {
       return;
     }
 
@@ -167,6 +185,8 @@ export function useRunEventStream(
   }, [connect]);
 
   useEffect(() => {
+    mountedRef.current = true;
+
     if (!enabled || !runId) {
       return;
     }
@@ -174,6 +194,7 @@ export function useRunEventStream(
     connect();
 
     return () => {
+      mountedRef.current = false;
       eventSourceRef.current?.close();
       eventSourceRef.current = null;
 
@@ -182,6 +203,18 @@ export function useRunEventStream(
       }
     };
   }, [connect, enabled, runId]);
+
+  useEffect(() => {
+    if (!enabled || connectionState !== "offline") {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      invalidateRunQueries();
+    }, OFFLINE_POLL_MS);
+
+    return () => clearInterval(interval);
+  }, [connectionState, enabled, invalidateRunQueries]);
 
   const seedEvents = useCallback((initial: EventView[]) => {
     const sorted = [...initial].sort((a, b) => a.sequence - b.sequence);
