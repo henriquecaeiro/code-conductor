@@ -17,14 +17,17 @@ from code_conductor.domain.enums import (
     ApprovalType,
     ArtifactType,
     ErrorCode,
+    ExecutionMode,
     ModelTier,
     ProviderName,
+    ReasoningEffort,
     StepStatus,
     WorkflowEventType,
     WorkflowStage,
     WorkflowStatus,
 )
 from code_conductor.domain.events import WorkflowEvent
+from code_conductor.domain.runtime import ExecutionConfiguration, RunStageProfile
 from code_conductor.domain.state import WorkflowState
 from code_conductor.domain.steps import StepRecord
 from code_conductor.persistence.models import ApprovalRow, UsageRow
@@ -49,6 +52,18 @@ class CreateRunRequest(ApiModel):
     # Runs start automatically; a client that wants to inspect the plan first
     # can create the run paused and call resume when ready.
     autostart: bool = True
+    execution_configuration: ExecutionConfiguration = Field(
+        default_factory=ExecutionConfiguration
+    )
+
+
+class UpdateExecutionConfigurationRequest(ApiModel):
+    execution_configuration: ExecutionConfiguration
+
+
+class RunExecutionConfigurationView(ApiModel):
+    mode: ExecutionMode
+    stage_profiles: tuple[RunStageProfile, ...]
 
 
 class RunSummary(ApiModel):
@@ -97,6 +112,7 @@ class RunDetail(RunSummary):
     task_branch: str | None = None
     worktree_path: str | None = None
     commit_sha: str | None = None
+    execution_configuration: RunExecutionConfigurationView | None = None
 
     @classmethod
     def build(
@@ -105,6 +121,7 @@ class RunDetail(RunSummary):
         *,
         user_request: str,
         git_context: dict[str, str | None],
+        execution_configuration: RunExecutionConfigurationView | None = None,
     ) -> "RunDetail":
         pending = state.pending_approval
 
@@ -130,6 +147,7 @@ class RunDetail(RunSummary):
             ),
             escalation_reason=state.escalation_reason,
             last_error=state.last_error,
+            execution_configuration=execution_configuration,
             **git_context,  # type: ignore[arg-type]
         )
 
@@ -150,6 +168,9 @@ class StepView(ApiModel):
     model: str | None
     tier: ModelTier | None
     routing_reason: str | None
+    execution_mode: ExecutionMode
+    requested_effort: ReasoningEffort
+    effective_effort: ReasoningEffort
     session_id: str | None
     duration_ms: int
     started_at: datetime
@@ -273,6 +294,9 @@ class UsageEntry(ApiModel):
     input_tokens: int | None
     output_tokens: int | None
     cost_usd: float | None
+    execution_mode: ExecutionMode
+    requested_effort: ReasoningEffort
+    effective_effort: ReasoningEffort
 
     @classmethod
     def of(cls, row: UsageRow) -> "UsageEntry":
@@ -285,6 +309,9 @@ class UsageEntry(ApiModel):
             input_tokens=row.input_tokens,
             output_tokens=row.output_tokens,
             cost_usd=row.cost_usd,
+            execution_mode=ExecutionMode(row.execution_mode),
+            requested_effort=ReasoningEffort(row.requested_effort),
+            effective_effort=ReasoningEffort(row.effective_effort),
         )
 
 

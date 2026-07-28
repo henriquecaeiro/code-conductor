@@ -11,6 +11,7 @@ from code_conductor.api.dependencies import AppState, build_state
 from code_conductor.api.routes.approvals import router as approvals_router
 from code_conductor.api.routes.health import router as health_router
 from code_conductor.api.routes.runs import router as runs_router
+from code_conductor.api.routes.runtime import router as runtime_router
 
 DESCRIPTION = """\
 Multi-agent orchestrator for software engineering workflows.
@@ -58,6 +59,7 @@ def create_app(state: AppState | None = None) -> FastAPI:
 
     app.include_router(health_router)
     app.include_router(runs_router)
+    app.include_router(runtime_router)
     app.include_router(approvals_router)
 
     @app.exception_handler(StarletteHTTPException)

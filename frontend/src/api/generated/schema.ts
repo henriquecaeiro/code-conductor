@@ -80,6 +80,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/execution-configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the immutable execution configuration */
+        get: operations["get_execution_configuration_api_v1_runs__run_id__execution_configuration_get"];
+        /** Replace execution configuration before the run starts */
+        put: operations["update_execution_configuration_api_v1_runs__run_id__execution_configuration_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/state": {
         parameters: {
             query?: never;
@@ -210,6 +228,23 @@ export interface paths {
         put?: never;
         /** Continue a run that was paused, interrupted or restarted */
         post: operations["resume_run_api_v1_runs__run_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runtime/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List validated provider, model and effort options */
+        get: operations["get_runtime_catalog_api_v1_runtime_catalog_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -378,6 +413,7 @@ export interface components {
              * @default true
              */
             autostart: boolean;
+            execution_configuration?: components["schemas"]["ExecutionConfiguration"];
         };
         /**
          * ErrorCode
@@ -424,6 +460,20 @@ export interface components {
              */
             occurred_at: string;
         };
+        /** ExecutionConfiguration */
+        ExecutionConfiguration: {
+            /** @default automatic */
+            mode: components["schemas"]["ExecutionMode"];
+            /** Stage Profiles */
+            stage_profiles?: {
+                [key: string]: components["schemas"]["StageExecutionProfile"];
+            };
+        };
+        /**
+         * ExecutionMode
+         * @enum {string}
+         */
+        ExecutionMode: "automatic" | "custom";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -481,6 +531,11 @@ export interface components {
             /** Providers */
             providers: components["schemas"]["ProviderHealthView"][];
         };
+        /**
+         * ReasoningEffort
+         * @enum {string}
+         */
+        ReasoningEffort: "automatic" | "low" | "medium" | "high" | "max";
         /** RunDetail */
         RunDetail: {
             /**
@@ -541,6 +596,28 @@ export interface components {
             worktree_path?: string | null;
             /** Commit Sha */
             commit_sha?: string | null;
+            execution_configuration?: components["schemas"]["RunExecutionConfigurationView"] | null;
+        };
+        /** RunExecutionConfigurationView */
+        RunExecutionConfigurationView: {
+            mode: components["schemas"]["ExecutionMode"];
+            /** Stage Profiles */
+            stage_profiles: components["schemas"]["RunStageProfile"][];
+        };
+        /** RunStageProfile */
+        RunStageProfile: {
+            stage: components["schemas"]["WorkflowStage"];
+            mode: components["schemas"]["ExecutionMode"];
+            requested_provider?: components["schemas"]["ProviderName"] | null;
+            /** Requested Model */
+            requested_model?: string | null;
+            /** @default automatic */
+            requested_effort: components["schemas"]["ReasoningEffort"];
+            effective_provider?: components["schemas"]["ProviderName"] | null;
+            /** Effective Model */
+            effective_model?: string | null;
+            /** @default automatic */
+            effective_effort: components["schemas"]["ReasoningEffort"];
         };
         /** RunState */
         RunState: {
@@ -584,6 +661,59 @@ export interface components {
              */
             updated_at: string;
         };
+        /** RuntimeCatalog */
+        RuntimeCatalog: {
+            /** Providers */
+            providers: components["schemas"]["RuntimeProviderCatalog"][];
+            /** Recommended Profiles */
+            recommended_profiles?: {
+                [key: string]: components["schemas"]["StageExecutionProfile"];
+            };
+        };
+        /** RuntimeModelCapability */
+        RuntimeModelCapability: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Supported Efforts
+             * @default [
+             *       "automatic"
+             *     ]
+             */
+            supported_efforts: components["schemas"]["ReasoningEffort"][];
+            /** @default automatic */
+            default_effort: components["schemas"]["ReasoningEffort"];
+        };
+        /** RuntimeProviderCatalog */
+        RuntimeProviderCatalog: {
+            provider: components["schemas"]["ProviderName"];
+            /** Enabled */
+            enabled: boolean;
+            /** Installed */
+            installed: boolean;
+            /** Authenticated */
+            authenticated: boolean;
+            /**
+             * Models
+             * @default []
+             */
+            models: components["schemas"]["RuntimeModelCapability"][];
+            /**
+             * Limitations
+             * @default []
+             */
+            limitations: string[];
+        };
+        /** StageExecutionProfile */
+        StageExecutionProfile: {
+            provider: components["schemas"]["ProviderName"];
+            /** Model */
+            model: string;
+            /** @default automatic */
+            reasoning_effort: components["schemas"]["ReasoningEffort"];
+        };
         /**
          * StepStatus
          * @enum {string}
@@ -610,6 +740,9 @@ export interface components {
             tier: components["schemas"]["ModelTier"] | null;
             /** Routing Reason */
             routing_reason: string | null;
+            execution_mode: components["schemas"]["ExecutionMode"];
+            requested_effort: components["schemas"]["ReasoningEffort"];
+            effective_effort: components["schemas"]["ReasoningEffort"];
             /** Session Id */
             session_id: string | null;
             /** Duration Ms */
@@ -624,6 +757,10 @@ export interface components {
             error_code: components["schemas"]["ErrorCode"] | null;
             /** Error Message */
             error_message: string | null;
+        };
+        /** UpdateExecutionConfigurationRequest */
+        UpdateExecutionConfigurationRequest: {
+            execution_configuration: components["schemas"]["ExecutionConfiguration"];
         };
         /** UsageEntry */
         UsageEntry: {
@@ -641,6 +778,9 @@ export interface components {
             output_tokens: number | null;
             /** Cost Usd */
             cost_usd: number | null;
+            execution_mode: components["schemas"]["ExecutionMode"];
+            requested_effort: components["schemas"]["ReasoningEffort"];
+            effective_effort: components["schemas"]["ReasoningEffort"];
         };
         /**
          * UsageReport
@@ -843,6 +983,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description The run does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_execution_configuration_api_v1_runs__run_id__execution_configuration_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunExecutionConfigurationView"];
+                };
+            };
+            /** @description The run does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_execution_configuration_api_v1_runs__run_id__execution_configuration_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateExecutionConfigurationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunExecutionConfigurationView"];
                 };
             };
             /** @description The run does not exist. */
@@ -1191,6 +1415,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_runtime_catalog_api_v1_runtime_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeCatalog"];
                 };
             };
         };

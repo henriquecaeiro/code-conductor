@@ -4,10 +4,11 @@ import asyncio
 import json
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from code_conductor.api.dependencies import AppState, build_state
@@ -68,6 +69,34 @@ def create_run(client: TestClient, **payload: object) -> dict[str, Any]:
 
     created: dict[str, Any] = response.json()
     return created
+
+
+def custom_execution_configuration() -> dict[str, object]:
+    return {
+        "mode": "custom",
+        "stage_profiles": {
+            "product_owner": {
+                "provider": "cursor",
+                "model": "composer-2.5",
+                "reasoning_effort": "automatic",
+            },
+            "investigation": {
+                "provider": "codex",
+                "model": "gpt-5.5",
+                "reasoning_effort": "medium",
+            },
+            "implementation": {
+                "provider": "codex",
+                "model": "gpt-5.5",
+                "reasoning_effort": "medium",
+            },
+            "review": {
+                "provider": "cursor",
+                "model": "gpt-5.6-sol-high",
+                "reasoning_effort": "automatic",
+            },
+        },
+    }
 
 
 def wait_for_gate(
@@ -139,6 +168,154 @@ def test_a_run_is_created_and_listed(client: TestClient) -> None:
     listed = client.get("/api/v1/runs").json()
 
     assert [run["run_id"] for run in listed] == [created["run_id"]]
+
+
+def test_runtime_catalog_exposes_confirmed_capabilities(client: TestClient) -> None:
+    response = client.get("/api/v1/runtime/catalog")
+
+    assert response.status_code == 200
+    providers = {item["provider"]: item for item in response.json()["providers"]}
+    assert {model["id"] for model in providers["codex"]["models"]} >= {"gpt-5.5"}
+    assert providers["cursor"]["models"]
+
+
+def test_custom_configuration_is_persisted_and_read(client: TestClient) -> None:
+    execution_configuration = {
+        "mode": "custom",
+        "stage_profiles": {
+            "product_owner": {
+                "provider": "cursor",
+                "model": "composer-2.5",
+                "reasoning_effort": "automatic",
+            },
+            "investigation": {
+                "provider": "codex",
+                "model": "gpt-5.5",
+                "reasoning_effort": "medium",
+            },
+            "implementation": {
+                "provider": "codex",
+                "model": "gpt-5.5",
+                "reasoning_effort": "medium",
+            },
+            "review": {
+                "provider": "cursor",
+                "model": "gpt-5.6-sol-high",
+                "reasoning_effort": "automatic",
+            },
+        },
+    }
+    created = create_run(
+        client,
+        autostart=False,
+        execution_configuration=execution_configuration,
+    )
+
+    response = client.get(f"/api/v1/runs/{created['run_id']}/execution-configuration")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["mode"] == "custom"
+    profiles = {item["stage"]: item for item in body["stage_profiles"]}
+    assert profiles["implementation"]["effective_model"] == "gpt-5.5"
+    assert profiles["final_summary"]["effective_model"] == "composer-2.5"
+
+
+def test_custom_execution_uses_the_exact_selected_runtime(client: TestClient) -> None:
+    created = create_run(
+        client,
+        execution_configuration=custom_execution_configuration(),
+    )
+    wait_for_gate(client, created["run_id"])
+
+    state = client.get(f"/api/v1/runs/{created['run_id']}/state").json()
+    first = state["steps"][0]
+    assert first["provider"] == "cursor"
+    assert first["model"] == "composer-2.5"
+    assert first["execution_mode"] == "custom"
+    assert first["effective_effort"] == "automatic"
+
+
+def test_custom_execution_does_not_fall_back_when_provider_disappears(
+    client: TestClient,
+) -> None:
+    created = create_run(
+        client,
+        autostart=False,
+        execution_configuration=custom_execution_configuration(),
+    )
+    app_state: AppState = cast(FastAPI, client.app).state.code_conductor
+    app_state.orchestrator._deps.provider_overrides[ProviderName.CURSOR] = (
+        ScriptedProvider(
+            ProviderName.CURSOR,
+            models=CURSOR_MODELS,
+            usable=False,
+        )
+    )
+    app_state.orchestrator._health.clear()
+
+    client.post(f"/api/v1/runs/{created['run_id']}/resume")
+    detail = wait_for_gate(client, created["run_id"])
+
+    assert detail["status"] == "failed"
+    assert "custom_runtime_unavailable" in detail["last_error"]
+    codex = app_state.orchestrator._deps.provider_overrides[ProviderName.CODEX]
+    assert isinstance(codex, ScriptedProvider)
+    assert not codex.calls
+
+
+def test_configuration_can_change_only_before_start(client: TestClient) -> None:
+    created = create_run(client, autostart=False)
+    automatic = {"execution_configuration": {"mode": "automatic", "stage_profiles": {}}}
+
+    assert (
+        client.put(
+            f"/api/v1/runs/{created['run_id']}/execution-configuration",
+            json=automatic,
+        ).status_code
+        == 200
+    )
+    client.post(f"/api/v1/runs/{created['run_id']}/resume")
+    wait_for_gate(client, created["run_id"])
+
+    response = client.put(
+        f"/api/v1/runs/{created['run_id']}/execution-configuration",
+        json=automatic,
+    )
+    assert response.status_code == 409
+    assert response.json()["code"] == "execution_configuration_locked"
+
+
+def test_invalid_custom_model_is_rejected_before_start(client: TestClient) -> None:
+    payload = {
+        "user_request": "Reject unsafe model identifiers before execution.",
+        "autostart": False,
+        "execution_configuration": {
+            "mode": "custom",
+            "stage_profiles": {
+                stage: {
+                    "provider": "codex" if stage != "review" else "cursor",
+                    "model": (
+                        "gpt-5.5; echo unsafe"
+                        if stage == "implementation"
+                        else ("gpt-5.6-sol-high" if stage == "review" else "gpt-5.5")
+                    ),
+                    "reasoning_effort": (
+                        "automatic" if stage == "review" else "medium"
+                    ),
+                }
+                for stage in (
+                    "product_owner",
+                    "investigation",
+                    "implementation",
+                    "review",
+                )
+            },
+        },
+    }
+
+    response = client.post("/api/v1/runs", json=payload)
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_execution_configuration"
 
 
 def test_an_invalid_payload_is_rejected(client: TestClient) -> None:

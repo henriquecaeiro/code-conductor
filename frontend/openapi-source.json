@@ -17,7 +17,9 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": { "type": "string" },
+                  "additionalProperties": {
+                    "type": "string"
+                  },
                   "type": "object",
                   "title": "Response Health Check Health Get"
                 }
@@ -38,7 +40,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ReadinessResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
               }
             }
           }
@@ -54,7 +58,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CreateRunRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/CreateRunRequest"
+              }
             }
           }
         },
@@ -63,7 +69,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/RunSummary" }
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummary"
+                }
               }
             }
           },
@@ -71,7 +79,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -88,8 +98,12 @@
             "required": false,
             "schema": {
               "anyOf": [
-                { "$ref": "#/components/schemas/WorkflowStatus" },
-                { "type": "null" }
+                {
+                  "$ref": "#/components/schemas/WorkflowStatus"
+                },
+                {
+                  "type": "null"
+                }
               ],
               "title": "Status"
             }
@@ -125,7 +139,9 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/RunSummary" },
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
                   "title": "Response List Runs Api V1 Runs Get"
                 }
               }
@@ -135,7 +151,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -152,7 +170,11 @@
             "name": "run_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Run Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
           }
         ],
         "responses": {
@@ -160,7 +182,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/RunDetail" }
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
               }
             }
           },
@@ -168,7 +192,9 @@
             "description": "The run does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -176,7 +202,119 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/execution-configuration": {
+      "get": {
+        "tags": ["runs"],
+        "summary": "Read the immutable execution configuration",
+        "operationId": "get_execution_configuration_api_v1_runs__run_id__execution_configuration_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunExecutionConfigurationView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The run does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["runs"],
+        "summary": "Replace execution configuration before the run starts",
+        "operationId": "update_execution_configuration_api_v1_runs__run_id__execution_configuration_put",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExecutionConfigurationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunExecutionConfigurationView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The run does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -193,7 +331,11 @@
             "name": "run_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Run Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
           }
         ],
         "responses": {
@@ -201,7 +343,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/RunState" }
+                "schema": {
+                  "$ref": "#/components/schemas/RunState"
+                }
               }
             }
           },
@@ -209,7 +353,9 @@
             "description": "The run does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -217,7 +363,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -234,7 +382,11 @@
             "name": "run_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Run Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
           },
           {
             "name": "after",
@@ -269,7 +421,9 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/EventView" },
+                  "items": {
+                    "$ref": "#/components/schemas/EventView"
+                  },
                   "title": "Response List Events Api V1 Runs  Run Id  Events Get"
                 }
               }
@@ -279,7 +433,9 @@
             "description": "The run does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -287,7 +443,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -304,14 +462,26 @@
             "name": "run_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Run Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
           },
           {
             "name": "after",
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }],
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "After"
             }
           }
@@ -319,13 +489,19 @@
         "responses": {
           "200": {
             "description": "Successful Response",
-            "content": { "application/json": { "schema": {} } }
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
           },
           "404": {
             "description": "The run does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -333,7 +509,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -350,7 +528,11 @@
             "name": "run_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Run Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
           }
         ],
         "responses": {
@@ -360,7 +542,9 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/ArtifactView" },
+                  "items": {
+                    "$ref": "#/components/schemas/ArtifactView"
+                  },
                   "title": "Response List Artifacts Api V1 Runs  Run Id  Artifacts Get"
                 }
               }
@@ -370,7 +554,9 @@
             "description": "The run does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -378,7 +564,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -395,7 +583,11 @@
             "name": "run_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Run Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
           }
         ],
         "responses": {
@@ -405,7 +597,9 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/ApprovalView" },
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalView"
+                  },
                   "title": "Response List Approvals Api V1 Runs  Run Id  Approvals Get"
                 }
               }
@@ -415,7 +609,9 @@
             "description": "The run does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -423,7 +619,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -440,7 +638,11 @@
             "name": "run_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Run Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
           }
         ],
         "responses": {
@@ -448,7 +650,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/UsageReport" }
+                "schema": {
+                  "$ref": "#/components/schemas/UsageReport"
+                }
               }
             }
           },
@@ -456,7 +660,9 @@
             "description": "The run does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -464,7 +670,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -481,14 +689,20 @@
             "name": "run_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Run Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
           }
         ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/CancelRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
             }
           }
         },
@@ -497,7 +711,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/RunSummary" }
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummary"
+                }
               }
             }
           },
@@ -505,7 +721,9 @@
             "description": "The run does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -513,7 +731,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -530,7 +750,11 @@
             "name": "run_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Run Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
           }
         ],
         "responses": {
@@ -538,7 +762,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/RunSummary" }
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummary"
+                }
               }
             }
           },
@@ -546,7 +772,9 @@
             "description": "The run does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -554,7 +782,28 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runtime/catalog": {
+      "get": {
+        "tags": ["runtime"],
+        "summary": "List validated provider, model and effort options",
+        "operationId": "get_runtime_catalog_api_v1_runtime_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeCatalog"
+                }
               }
             }
           }
@@ -571,7 +820,11 @@
             "name": "approval_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Approval Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Approval Id"
+            }
           }
         ],
         "responses": {
@@ -579,7 +832,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ApprovalView" }
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalView"
+                }
               }
             }
           },
@@ -587,7 +842,9 @@
             "description": "The approval does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -595,7 +852,9 @@
             "description": "The approval was already decided.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -603,7 +862,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -620,14 +881,20 @@
             "name": "approval_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Approval Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Approval Id"
+            }
           }
         ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/ApprovalDecisionRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionRequest"
+              }
             }
           }
         },
@@ -636,7 +903,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/RunSummary" }
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummary"
+                }
               }
             }
           },
@@ -644,7 +913,9 @@
             "description": "The approval does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -652,7 +923,9 @@
             "description": "The approval was already decided.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -660,7 +933,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -677,14 +952,20 @@
             "name": "approval_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid", "title": "Approval Id" }
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Approval Id"
+            }
           }
         ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/ApprovalDecisionRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionRequest"
+              }
             }
           }
         },
@@ -693,7 +974,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/RunSummary" }
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummary"
+                }
               }
             }
           },
@@ -701,7 +984,9 @@
             "description": "The approval does not exist.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -709,7 +994,9 @@
             "description": "The approval was already decided.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             }
           },
@@ -717,7 +1004,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -742,7 +1031,15 @@
             "default": "human"
           },
           "comment": {
-            "anyOf": [{ "type": "string", "maxLength": 2000 }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Comment"
           }
         },
@@ -762,19 +1059,51 @@
       },
       "ApprovalView": {
         "properties": {
-          "approval_id": { "type": "string", "format": "uuid", "title": "Approval Id" },
-          "run_id": { "type": "string", "format": "uuid", "title": "Run Id" },
-          "approval_type": { "$ref": "#/components/schemas/ApprovalType" },
-          "stage": { "$ref": "#/components/schemas/WorkflowStage" },
-          "status": { "$ref": "#/components/schemas/ApprovalStatus" },
-          "message": { "type": "string", "title": "Message" },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Approval Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "approval_type": {
+            "$ref": "#/components/schemas/ApprovalType"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/WorkflowStage"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApprovalStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
           "summary": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Summary"
           },
-          "risks": { "items": { "type": "string" }, "type": "array", "title": "Risks" },
+          "risks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Risks"
+          },
           "artifact_ids": {
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "type": "array",
             "title": "Artifact Ids"
           },
@@ -784,15 +1113,37 @@
             "title": "Requested At"
           },
           "decided_by": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Decided By"
           },
           "comment": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Comment"
           },
           "decided_at": {
-            "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Decided At"
           }
         },
@@ -832,16 +1183,41 @@
       },
       "ArtifactView": {
         "properties": {
-          "artifact_id": { "type": "string", "title": "Artifact Id" },
-          "artifact_type": { "$ref": "#/components/schemas/ArtifactType" },
-          "content_type": { "type": "string", "title": "Content Type" },
-          "size_bytes": { "type": "integer", "title": "Size Bytes" },
+          "artifact_id": {
+            "type": "string",
+            "title": "Artifact Id"
+          },
+          "artifact_type": {
+            "$ref": "#/components/schemas/ArtifactType"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
           "sha256": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Sha256"
           },
           "agent_role": {
-            "anyOf": [{ "$ref": "#/components/schemas/AgentRole" }, { "type": "null" }]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "type": "string",
@@ -884,7 +1260,15 @@
             "title": "User Request"
           },
           "repository_path": {
-            "anyOf": [{ "type": "string", "maxLength": 1000 }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Repository Path"
           },
           "max_attempts": {
@@ -894,7 +1278,14 @@
             "title": "Max Attempts",
             "default": 3
           },
-          "autostart": { "type": "boolean", "title": "Autostart", "default": true }
+          "autostart": {
+            "type": "boolean",
+            "title": "Autostart",
+            "default": true
+          },
+          "execution_configuration": {
+            "$ref": "#/components/schemas/ExecutionConfiguration"
+          }
         },
         "additionalProperties": false,
         "type": "object",
@@ -927,8 +1318,14 @@
       },
       "ErrorResponse": {
         "properties": {
-          "code": { "type": "string", "title": "Code" },
-          "message": { "type": "string", "title": "Message" },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
           "details": {
             "additionalProperties": true,
             "type": "object",
@@ -943,22 +1340,51 @@
       },
       "EventView": {
         "properties": {
-          "sequence": { "type": "integer", "title": "Sequence" },
-          "event_id": { "type": "string", "format": "uuid", "title": "Event Id" },
-          "event_type": { "$ref": "#/components/schemas/WorkflowEventType" },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/WorkflowEventType"
+          },
           "stage": {
             "anyOf": [
-              { "$ref": "#/components/schemas/WorkflowStage" },
-              { "type": "null" }
+              {
+                "$ref": "#/components/schemas/WorkflowStage"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "agent_role": {
-            "anyOf": [{ "$ref": "#/components/schemas/AgentRole" }, { "type": "null" }]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "message": { "type": "string", "title": "Message" },
-          "data": { "additionalProperties": true, "type": "object", "title": "Data" },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data"
+          },
           "artifact_ids": {
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "type": "array",
             "title": "Artifact Ids"
           },
@@ -983,10 +1409,38 @@
         ],
         "title": "EventView"
       },
+      "ExecutionConfiguration": {
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/ExecutionMode",
+            "default": "automatic"
+          },
+          "stage_profiles": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StageExecutionProfile"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/WorkflowStage"
+            },
+            "type": "object",
+            "title": "Stage Profiles"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ExecutionConfiguration"
+      },
+      "ExecutionMode": {
+        "type": "string",
+        "enum": ["automatic", "custom"],
+        "title": "ExecutionMode"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
-            "items": { "$ref": "#/components/schemas/ValidationError" },
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
             "type": "array",
             "title": "Detail"
           }
@@ -1001,12 +1455,25 @@
       },
       "PendingApproval": {
         "properties": {
-          "approval_id": { "type": "string", "format": "uuid", "title": "Approval Id" },
-          "approval_type": { "$ref": "#/components/schemas/ApprovalType" },
-          "stage": { "$ref": "#/components/schemas/WorkflowStage" },
-          "message": { "type": "string", "title": "Message" },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Approval Id"
+          },
+          "approval_type": {
+            "$ref": "#/components/schemas/ApprovalType"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/WorkflowStage"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
           "artifact_ids": {
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "type": "array",
             "title": "Artifact Ids"
           },
@@ -1030,20 +1497,39 @@
       },
       "ProviderHealthView": {
         "properties": {
-          "provider": { "$ref": "#/components/schemas/ProviderName" },
-          "installed": { "type": "boolean", "title": "Installed" },
-          "authenticated": { "type": "boolean", "title": "Authenticated" },
+          "provider": {
+            "$ref": "#/components/schemas/ProviderName"
+          },
+          "installed": {
+            "type": "boolean",
+            "title": "Installed"
+          },
+          "authenticated": {
+            "type": "boolean",
+            "title": "Authenticated"
+          },
           "version": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Version"
           },
           "available_models": {
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "type": "array",
             "title": "Available Models"
           },
           "limitations": {
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "type": "array",
             "title": "Limitations"
           }
@@ -1067,10 +1553,18 @@
       },
       "ReadinessResponse": {
         "properties": {
-          "status": { "type": "string", "title": "Status" },
-          "database": { "type": "boolean", "title": "Database" },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "database": {
+            "type": "boolean",
+            "title": "Database"
+          },
           "providers": {
-            "items": { "$ref": "#/components/schemas/ProviderHealthView" },
+            "items": {
+              "$ref": "#/components/schemas/ProviderHealthView"
+            },
             "type": "array",
             "title": "Providers"
           }
@@ -1080,13 +1574,32 @@
         "required": ["status", "database", "providers"],
         "title": "ReadinessResponse"
       },
+      "ReasoningEffort": {
+        "type": "string",
+        "enum": ["automatic", "low", "medium", "high", "max"],
+        "title": "ReasoningEffort"
+      },
       "RunDetail": {
         "properties": {
-          "run_id": { "type": "string", "format": "uuid", "title": "Run Id" },
-          "status": { "$ref": "#/components/schemas/WorkflowStatus" },
-          "current_stage": { "$ref": "#/components/schemas/WorkflowStage" },
-          "attempt": { "type": "integer", "title": "Attempt" },
-          "max_attempts": { "type": "integer", "title": "Max Attempts" },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkflowStatus"
+          },
+          "current_stage": {
+            "$ref": "#/components/schemas/WorkflowStage"
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "max_attempts": {
+            "type": "integer",
+            "title": "Max Attempts"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -1097,75 +1610,166 @@
             "format": "date-time",
             "title": "Updated At"
           },
-          "user_request": { "type": "string", "title": "User Request" },
+          "user_request": {
+            "type": "string",
+            "title": "User Request"
+          },
           "task_specification": {
             "anyOf": [
-              { "additionalProperties": true, "type": "object" },
-              { "type": "null" }
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Task Specification"
           },
           "investigation_report": {
             "anyOf": [
-              { "additionalProperties": true, "type": "object" },
-              { "type": "null" }
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Investigation Report"
           },
           "implementation_report": {
             "anyOf": [
-              { "additionalProperties": true, "type": "object" },
-              { "type": "null" }
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Implementation Report"
           },
           "review_report": {
             "anyOf": [
-              { "additionalProperties": true, "type": "object" },
-              { "type": "null" }
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Review Report"
           },
           "final_summary": {
             "anyOf": [
-              { "additionalProperties": true, "type": "object" },
-              { "type": "null" }
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Final Summary"
           },
           "pending_approval": {
             "anyOf": [
-              { "$ref": "#/components/schemas/PendingApproval" },
-              { "type": "null" }
+              {
+                "$ref": "#/components/schemas/PendingApproval"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "escalation_reason": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Escalation Reason"
           },
           "last_error": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Last Error"
           },
           "repository_path": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Repository Path"
           },
           "base_branch": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Base Branch"
           },
           "task_branch": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Task Branch"
           },
           "worktree_path": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Worktree Path"
           },
           "commit_sha": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Commit Sha"
+          },
+          "execution_configuration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunExecutionConfigurationView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -1182,25 +1786,138 @@
         ],
         "title": "RunDetail"
       },
+      "RunExecutionConfigurationView": {
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "stage_profiles": {
+            "items": {
+              "$ref": "#/components/schemas/RunStageProfile"
+            },
+            "type": "array",
+            "title": "Stage Profiles"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["mode", "stage_profiles"],
+        "title": "RunExecutionConfigurationView"
+      },
+      "RunStageProfile": {
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/WorkflowStage"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "requested_provider": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requested_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Model"
+          },
+          "requested_effort": {
+            "$ref": "#/components/schemas/ReasoningEffort",
+            "default": "automatic"
+          },
+          "effective_provider": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Model"
+          },
+          "effective_effort": {
+            "$ref": "#/components/schemas/ReasoningEffort",
+            "default": "automatic"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["stage", "mode"],
+        "title": "RunStageProfile"
+      },
       "RunState": {
         "properties": {
-          "run_id": { "type": "string", "format": "uuid", "title": "Run Id" },
-          "status": { "$ref": "#/components/schemas/WorkflowStatus" },
-          "current_stage": { "$ref": "#/components/schemas/WorkflowStage" },
-          "attempt": { "type": "integer", "title": "Attempt" },
-          "max_attempts": { "type": "integer", "title": "Max Attempts" },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkflowStatus"
+          },
+          "current_stage": {
+            "$ref": "#/components/schemas/WorkflowStage"
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "max_attempts": {
+            "type": "integer",
+            "title": "Max Attempts"
+          },
           "active_step": {
-            "anyOf": [{ "$ref": "#/components/schemas/StepView" }, { "type": "null" }]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "steps": {
-            "items": { "$ref": "#/components/schemas/StepView" },
+            "items": {
+              "$ref": "#/components/schemas/StepView"
+            },
             "type": "array",
             "title": "Steps"
           },
           "pending_approval": {
             "anyOf": [
-              { "$ref": "#/components/schemas/PendingApproval" },
-              { "type": "null" }
+              {
+                "$ref": "#/components/schemas/PendingApproval"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         },
@@ -1220,11 +1937,25 @@
       },
       "RunSummary": {
         "properties": {
-          "run_id": { "type": "string", "format": "uuid", "title": "Run Id" },
-          "status": { "$ref": "#/components/schemas/WorkflowStatus" },
-          "current_stage": { "$ref": "#/components/schemas/WorkflowStage" },
-          "attempt": { "type": "integer", "title": "Attempt" },
-          "max_attempts": { "type": "integer", "title": "Max Attempts" },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkflowStatus"
+          },
+          "current_stage": {
+            "$ref": "#/components/schemas/WorkflowStage"
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "max_attempts": {
+            "type": "integer",
+            "title": "Max Attempts"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -1249,6 +1980,123 @@
         ],
         "title": "RunSummary"
       },
+      "RuntimeCatalog": {
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/RuntimeProviderCatalog"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "recommended_profiles": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StageExecutionProfile"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/WorkflowStage"
+            },
+            "type": "object",
+            "title": "Recommended Profiles"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["providers"],
+        "title": "RuntimeCatalog"
+      },
+      "RuntimeModelCapability": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "supported_efforts": {
+            "items": {
+              "$ref": "#/components/schemas/ReasoningEffort"
+            },
+            "type": "array",
+            "title": "Supported Efforts",
+            "default": ["automatic"]
+          },
+          "default_effort": {
+            "$ref": "#/components/schemas/ReasoningEffort",
+            "default": "automatic"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["id", "label"],
+        "title": "RuntimeModelCapability"
+      },
+      "RuntimeProviderCatalog": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/ProviderName"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "installed": {
+            "type": "boolean",
+            "title": "Installed"
+          },
+          "authenticated": {
+            "type": "boolean",
+            "title": "Authenticated"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/RuntimeModelCapability"
+            },
+            "type": "array",
+            "title": "Models",
+            "default": []
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["provider", "enabled", "installed", "authenticated"],
+        "title": "RuntimeProviderCatalog"
+      },
+      "StageExecutionProfile": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/ProviderName"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "reasoning_effort": {
+            "$ref": "#/components/schemas/ReasoningEffort",
+            "default": "automatic"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["provider", "model"],
+        "title": "StageExecutionProfile"
+      },
       "StepStatus": {
         "type": "string",
         "enum": ["pending", "running", "completed", "failed", "cancelled"],
@@ -1256,47 +2104,126 @@
       },
       "StepView": {
         "properties": {
-          "step_id": { "type": "string", "format": "uuid", "title": "Step Id" },
-          "stage": { "$ref": "#/components/schemas/WorkflowStage" },
-          "role": { "$ref": "#/components/schemas/AgentRole" },
-          "attempt": { "type": "integer", "title": "Attempt" },
-          "status": { "$ref": "#/components/schemas/StepStatus" },
+          "step_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Step Id"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/WorkflowStage"
+          },
+          "role": {
+            "$ref": "#/components/schemas/AgentRole"
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StepStatus"
+          },
           "provider": {
             "anyOf": [
-              { "$ref": "#/components/schemas/ProviderName" },
-              { "type": "null" }
+              {
+                "$ref": "#/components/schemas/ProviderName"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "model": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Model"
           },
           "tier": {
-            "anyOf": [{ "$ref": "#/components/schemas/ModelTier" }, { "type": "null" }]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelTier"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "routing_reason": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Routing Reason"
           },
+          "execution_mode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "requested_effort": {
+            "$ref": "#/components/schemas/ReasoningEffort"
+          },
+          "effective_effort": {
+            "$ref": "#/components/schemas/ReasoningEffort"
+          },
           "session_id": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Session Id"
           },
-          "duration_ms": { "type": "integer", "title": "Duration Ms" },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
           "started_at": {
             "type": "string",
             "format": "date-time",
             "title": "Started At"
           },
           "finished_at": {
-            "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Finished At"
           },
           "error_code": {
-            "anyOf": [{ "$ref": "#/components/schemas/ErrorCode" }, { "type": "null" }]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "error_message": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Error Message"
           }
         },
@@ -1312,6 +2239,9 @@
           "model",
           "tier",
           "routing_reason",
+          "execution_mode",
+          "requested_effort",
+          "effective_effort",
           "session_id",
           "duration_ms",
           "started_at",
@@ -1322,26 +2252,85 @@
         "title": "StepView",
         "description": "What an operator watches: who ran, where, and how it ended."
       },
+      "UpdateExecutionConfigurationRequest": {
+        "properties": {
+          "execution_configuration": {
+            "$ref": "#/components/schemas/ExecutionConfiguration"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["execution_configuration"],
+        "title": "UpdateExecutionConfigurationRequest"
+      },
       "UsageEntry": {
         "properties": {
-          "provider": { "$ref": "#/components/schemas/ProviderName" },
-          "model": { "type": "string", "title": "Model" },
-          "tier": {
-            "anyOf": [{ "$ref": "#/components/schemas/ModelTier" }, { "type": "null" }]
+          "provider": {
+            "$ref": "#/components/schemas/ProviderName"
           },
-          "succeeded": { "type": "boolean", "title": "Succeeded" },
-          "duration_ms": { "type": "integer", "title": "Duration Ms" },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelTier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "succeeded": {
+            "type": "boolean",
+            "title": "Succeeded"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
           "input_tokens": {
-            "anyOf": [{ "type": "integer" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Input Tokens"
           },
           "output_tokens": {
-            "anyOf": [{ "type": "integer" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Output Tokens"
           },
           "cost_usd": {
-            "anyOf": [{ "type": "number" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Cost Usd"
+          },
+          "execution_mode": {
+            "$ref": "#/components/schemas/ExecutionMode"
+          },
+          "requested_effort": {
+            "$ref": "#/components/schemas/ReasoningEffort"
+          },
+          "effective_effort": {
+            "$ref": "#/components/schemas/ReasoningEffort"
           }
         },
         "additionalProperties": false,
@@ -1354,16 +2343,32 @@
           "duration_ms",
           "input_tokens",
           "output_tokens",
-          "cost_usd"
+          "cost_usd",
+          "execution_mode",
+          "requested_effort",
+          "effective_effort"
         ],
         "title": "UsageEntry"
       },
       "UsageReport": {
         "properties": {
-          "run_id": { "type": "string", "format": "uuid", "title": "Run Id" },
-          "provider_calls": { "type": "integer", "title": "Provider Calls" },
-          "premium_calls": { "type": "integer", "title": "Premium Calls" },
-          "failures": { "type": "integer", "title": "Failures" },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "provider_calls": {
+            "type": "integer",
+            "title": "Provider Calls"
+          },
+          "premium_calls": {
+            "type": "integer",
+            "title": "Premium Calls"
+          },
+          "failures": {
+            "type": "integer",
+            "title": "Failures"
+          },
           "maximum_provider_calls": {
             "type": "integer",
             "title": "Maximum Provider Calls"
@@ -1372,15 +2377,33 @@
             "type": "integer",
             "title": "Maximum Premium Calls"
           },
-          "total_input_tokens": { "type": "integer", "title": "Total Input Tokens" },
-          "total_output_tokens": { "type": "integer", "title": "Total Output Tokens" },
-          "total_duration_ms": { "type": "integer", "title": "Total Duration Ms" },
+          "total_input_tokens": {
+            "type": "integer",
+            "title": "Total Input Tokens"
+          },
+          "total_output_tokens": {
+            "type": "integer",
+            "title": "Total Output Tokens"
+          },
+          "total_duration_ms": {
+            "type": "integer",
+            "title": "Total Duration Ms"
+          },
           "total_cost_usd": {
-            "anyOf": [{ "type": "number" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Total Cost Usd"
           },
           "entries": {
-            "items": { "$ref": "#/components/schemas/UsageEntry" },
+            "items": {
+              "$ref": "#/components/schemas/UsageEntry"
+            },
             "type": "array",
             "title": "Entries"
           }
@@ -1406,14 +2429,34 @@
       "ValidationError": {
         "properties": {
           "loc": {
-            "items": { "anyOf": [{ "type": "string" }, { "type": "integer" }] },
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
             "type": "array",
             "title": "Location"
           },
-          "msg": { "type": "string", "title": "Message" },
-          "type": { "type": "string", "title": "Error Type" },
-          "input": { "title": "Input" },
-          "ctx": { "type": "object", "title": "Context" }
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
         },
         "type": "object",
         "required": ["loc", "msg", "type"],

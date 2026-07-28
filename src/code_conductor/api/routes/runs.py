@@ -17,15 +17,19 @@ from code_conductor.api.schemas import (
     EventView,
     PendingApproval,
     RunDetail,
+    RunExecutionConfigurationView,
     RunState,
     RunSummary,
     StepView,
+    UpdateExecutionConfigurationRequest,
     UsageEntry,
     UsageReport,
 )
 from code_conductor.api.sse import event_stream, parse_cursor
 from code_conductor.application.orchestrator import OrchestrationError
-from code_conductor.domain.enums import ModelTier, WorkflowStatus
+from code_conductor.application.runtime import RuntimeConfigurationError
+from code_conductor.domain.enums import ExecutionMode, ModelTier, WorkflowStatus
+from code_conductor.domain.runtime import RunStageProfile
 from code_conductor.domain.state import WorkflowState
 from code_conductor.persistence.repositories import WorkflowNotFoundError
 
@@ -64,11 +68,21 @@ async def create_run(payload: CreateRunRequest, state: StateDependency) -> RunSu
             },
         )
 
-    run = await state.orchestrator.create_run(
-        user_request=payload.user_request,
-        repository_path=repository,
-        max_attempts=payload.max_attempts,
-    )
+    try:
+        run = await state.orchestrator.create_run(
+            user_request=payload.user_request,
+            repository_path=repository,
+            max_attempts=payload.max_attempts,
+            execution_configuration=payload.execution_configuration,
+        )
+    except RuntimeConfigurationError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "code": "invalid_execution_configuration",
+                "message": str(error),
+            },
+        ) from error
 
     if payload.autostart:
         # Driving a run launches provider CLIs that take minutes, so it never
@@ -107,8 +121,68 @@ async def get_run(run_id: UUID, state: StateDependency) -> RunDetail:
     async with state.database.unit_of_work() as uow:
         user_request = await uow.repositories.workflows.get_user_request(run_id)
         git_context = await uow.repositories.workflows.git_context(run_id)
+        profiles = await uow.repositories.execution_profiles.list_for(run_id)
 
-    return RunDetail.build(run, user_request=user_request, git_context=git_context)
+    configuration = _configuration_view(profiles)
+    return RunDetail.build(
+        run,
+        user_request=user_request,
+        git_context=git_context,
+        execution_configuration=configuration,
+    )
+
+
+def _configuration_view(
+    profiles: tuple[RunStageProfile, ...],
+) -> RunExecutionConfigurationView:
+    mode = profiles[0].mode if profiles else ExecutionMode.AUTOMATIC
+    return RunExecutionConfigurationView(mode=mode, stage_profiles=profiles)
+
+
+@router.get(
+    "/{run_id}/execution-configuration",
+    response_model=RunExecutionConfigurationView,
+    responses=NOT_FOUND,
+    summary="Read the immutable execution configuration",
+)
+async def get_execution_configuration(
+    run_id: UUID, state: StateDependency
+) -> RunExecutionConfigurationView:
+    await _require_run(state, run_id)
+    profiles = await state.orchestrator.execution_profiles(run_id)
+    return _configuration_view(profiles)
+
+
+@router.put(
+    "/{run_id}/execution-configuration",
+    response_model=RunExecutionConfigurationView,
+    responses=NOT_FOUND,
+    summary="Replace execution configuration before the run starts",
+)
+async def update_execution_configuration(
+    run_id: UUID,
+    payload: UpdateExecutionConfigurationRequest,
+    state: StateDependency,
+) -> RunExecutionConfigurationView:
+    await _require_run(state, run_id)
+    try:
+        profiles = await state.orchestrator.update_execution_configuration(
+            run_id, payload.execution_configuration
+        )
+    except RuntimeConfigurationError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "code": "invalid_execution_configuration",
+                "message": str(error),
+            },
+        ) from error
+    except OrchestrationError as error:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "execution_configuration_locked", "message": str(error)},
+        ) from error
+    return _configuration_view(profiles)
 
 
 @router.get(
