@@ -185,6 +185,13 @@ test.describe("figma implementation screenshots", () => {
       fullPage: true,
     });
 
+    await page.getByLabel("Personalizado").click();
+    await page.getByText("Configuração dos agentes").click();
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, "new-session-custom-mode.png"),
+      fullPage: true,
+    });
+
     await page.goto(`/runs/${RUN_ID}`);
     await expect(page.getByText("Corrigir a função add()")).toBeVisible();
     await page.screenshot({
