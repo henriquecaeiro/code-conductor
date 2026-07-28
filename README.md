@@ -261,11 +261,24 @@ the real ones.
 
 Both are opt-in. See [docs/testing.md](docs/testing.md).
 
+### Frontend
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+With the API running (`python -m code_conductor serve`), the Vite dev server proxies
+`/api`, `/health` and `/ready`. See [frontend/README.md](frontend/README.md) and
+[docs/frontend-architecture.md](docs/frontend-architecture.md).
+
 ## Layout
 
 ```
 config/           provider, model, routing and budget YAML
 docs/             architecture, providers, API, SSE, persistence, testing
+frontend/         React SPA (Vite + TypeScript + MUI)
 migrations/       Alembic revisions
 src/code_conductor/
   api/            FastAPI routes, schemas, SSE
