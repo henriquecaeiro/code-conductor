@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from code_conductor.config.schema import (
     BudgetsConfig,
     CodeConductorConfig,
+    ModelCapabilitiesConfig,
     ModelsConfig,
     ProvidersConfig,
     ProviderSettings,
@@ -151,6 +152,12 @@ def load_config(
             _read_yaml(directory / "providers.yaml")
         )
         models = ModelsConfig.model_validate(_read_yaml(directory / "models.yaml"))
+        capabilities_path = directory / "model_capabilities.yaml"
+        model_capabilities = (
+            ModelCapabilitiesConfig.model_validate(_read_yaml(capabilities_path))
+            if capabilities_path.is_file()
+            else ModelCapabilitiesConfig()
+        )
         routing = RoutingConfig.model_validate(_read_yaml(directory / "routing.yaml"))
         budgets = BudgetsConfig.model_validate(_read_yaml(directory / "budgets.yaml"))
     except ValidationError as error:
@@ -160,6 +167,7 @@ def load_config(
         return CodeConductorConfig(
             providers=_apply_provider_overrides(providers, env),
             models=models,
+            model_capabilities=model_capabilities,
             routing=routing,
             budgets=_apply_budget_overrides(budgets, env),
         )

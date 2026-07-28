@@ -1,0 +1,71 @@
+# Capabilities confirmed from the CLIs installed on this host.
+#
+# Codex accepts model_reasoning_effort through `--config`; medium is already
+# pinned in providers.yaml and max was observed only for gpt-5.6-terra.
+# Cursor exposes effort in model identifiers rather than a separate execution
+# flag, so no additional effort is claimed for a selected Cursor model.
+providers:
+  mock:
+    models:
+      mock-deterministic:
+        label: Mock deterministic
+        supported_efforts: [automatic]
+        default_effort: automatic
+
+  codex:
+    models:
+      gpt-5.6-sol:
+        label: GPT-5.6 Sol
+        supported_efforts: [automatic, medium]
+        default_effort: medium
+      gpt-5.6-terra:
+        label: GPT-5.6 Terra
+        supported_efforts: [automatic, medium, max]
+        default_effort: medium
+      gpt-5.6-luna:
+        label: GPT-5.6 Luna
+        supported_efforts: [automatic, medium]
+        default_effort: medium
+      gpt-5.5:
+        label: GPT-5.5
+        supported_efforts: [automatic, medium]
+        default_effort: medium
+      gpt-5.4:
+        label: GPT-5.4
+        supported_efforts: [automatic, medium]
+        default_effort: medium
+      gpt-5.4-mini:
+        label: GPT-5.4 Mini
+        supported_efforts: [automatic, medium]
+        default_effort: medium
+
+  cursor:
+    models:
+      auto:
+        label: Auto
+        supported_efforts: [automatic]
+        default_effort: automatic
+      composer-2.5:
+        label: Composer 2.5
+        supported_efforts: [automatic]
+        default_effort: automatic
+      gpt-5.2:
+        label: GPT-5.2
+        supported_efforts: [automatic]
+        default_effort: automatic
+      gpt-5.5-medium:
+        label: GPT-5.5 Medium
+        supported_efforts: [automatic]
+        default_effort: automatic
+      gpt-5.6-sol-high:
+        label: GPT-5.6 Sol High
+        supported_efforts: [automatic]
+        default_effort: automatic
+      cursor-grok-4.5-high:
+        label: Cursor Grok 4.5 High
+        supported_efforts: [automatic]
+        default_effort: automatic
+      claude-opus-5-thinking-high:
+        label: Claude Opus 5 Thinking High
+        supported_efforts: [automatic]
+        default_effort: automatic

@@ -13,11 +13,13 @@ from code_conductor.domain.enums import (
     ArtifactType,
     ErrorCode,
     EventSourceType,
+    ExecutionMode,
     FileChangeType,
     HypothesisStatus,
     ModelTier,
     ProviderName,
     ProviderSessionStatus,
+    ReasoningEffort,
     ReviewFindingSeverity,
     ReviewVerdict,
     StepStatus,
@@ -55,6 +57,14 @@ from code_conductor.domain.review import (
     ReviewFinding,
     ReviewReport,
 )
+from code_conductor.domain.runtime import (
+    ExecutionConfiguration,
+    RunStageProfile,
+    RuntimeCatalog,
+    RuntimeModelCapability,
+    RuntimeProviderCatalog,
+    StageExecutionProfile,
+)
 from code_conductor.domain.specification import AcceptanceCriterion, TaskSpecification
 from code_conductor.domain.state import WorkflowState
 from code_conductor.domain.summary import FinalSummary
@@ -78,6 +88,8 @@ __all__ = (
     "DomainModel",
     "ErrorCode",
     "EventSourceType",
+    "ExecutionConfiguration",
+    "ExecutionMode",
     "FALLBACK_ELIGIBLE_ERROR_CODES",
     "FileChange",
     "FileChangeType",
@@ -96,6 +108,7 @@ __all__ = (
     "ProviderSession",
     "ProviderSessionStatus",
     "ProviderUsage",
+    "ReasoningEffort",
     "RETRYABLE_ERROR_CODES",
     "StepStatus",
     "TERMINAL_EVENT_TYPES",
@@ -103,6 +116,11 @@ __all__ = (
     "ReviewFindingSeverity",
     "ReviewReport",
     "ReviewVerdict",
+    "RunStageProfile",
+    "RuntimeCatalog",
+    "RuntimeModelCapability",
+    "RuntimeProviderCatalog",
+    "StageExecutionProfile",
     "TaskSpecification",
     "TestExecution",
     "TestStatus",

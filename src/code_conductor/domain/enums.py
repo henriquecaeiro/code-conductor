@@ -179,6 +179,21 @@ class ProviderName(StrEnum):
 
 
 @unique
+class ExecutionMode(StrEnum):
+    AUTOMATIC = "automatic"
+    CUSTOM = "custom"
+
+
+@unique
+class ReasoningEffort(StrEnum):
+    AUTOMATIC = "automatic"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    MAX = "max"
+
+
+@unique
 class ModelTier(StrEnum):
     FAST = "fast"
     BALANCED = "balanced"
