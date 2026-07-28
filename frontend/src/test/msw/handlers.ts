@@ -52,6 +52,22 @@ export const handlers = [
   http.get(`${API_BASE}/api/v1/runs/${RUN_ID}/usage`, () =>
     HttpResponse.json(usageReport),
   ),
+  http.get(`${API_BASE}/api/v1/runs/${RUN_ID}/execution-configuration`, () =>
+    HttpResponse.json(runDetail.execution_configuration),
+  ),
+  http.put(
+    `${API_BASE}/api/v1/runs/${RUN_ID}/execution-configuration`,
+    async ({ request }) => {
+      const body = (await request.json()) as {
+        execution_configuration?: { mode?: string };
+      };
+      return HttpResponse.json({
+        run_id: RUN_ID,
+        mode: body.execution_configuration?.mode ?? "automatic",
+        stage_profiles: runDetail.execution_configuration?.stage_profiles ?? [],
+      });
+    },
+  ),
   http.post(`${API_BASE}/api/v1/runs/${RUN_ID}/cancel`, () =>
     HttpResponse.json({ ...runSummary, status: "cancelled" }),
   ),

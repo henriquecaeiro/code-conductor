@@ -9,6 +9,7 @@ import {
   Grid,
   Stack,
   TextField,
+  Typography,
 } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { labels } from "@/labels/pt";
@@ -20,6 +21,7 @@ import { ErrorState } from "@/components/feedback/StateViews";
 import { PageSkeleton } from "@/components/feedback/Skeletons";
 import { useApproveGate, useRejectGate } from "@/features/approvals/hooks";
 import { useRunEventStream } from "@/features/events/useRunEventStream";
+import { RuntimeConfigurationEditorDialog } from "@/components/runtime/RuntimeConfigurationEditorDialog";
 import {
   useCancelRun,
   useResumeRun,
@@ -71,6 +73,7 @@ export function SessionWorkspace({ runId }: { runId: string }) {
   const [scrollAnchor, setScrollAnchor] = useState<string | null>(null);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("Cancelada pelo operador.");
+  const [runtimeEditorOpen, setRuntimeEditorOpen] = useState(false);
 
   const detail = detailQuery.data;
   const mergedEvents = useMemo(() => {
@@ -163,6 +166,11 @@ export function SessionWorkspace({ runId }: { runId: string }) {
     }
   };
 
+  const canEditRuntime =
+    detail.status === "created" &&
+    (stateQuery.data?.steps?.length ?? 0) === 0 &&
+    Boolean(detail.execution_configuration);
+
   return (
     <Stack spacing={2}>
       <SessionHeader
@@ -175,6 +183,17 @@ export function SessionWorkspace({ runId }: { runId: string }) {
         inspectorOpen={inspectorOpen}
         actionsDisabled={cancelRun.isPending || resumeRun.isPending}
       />
+
+      {canEditRuntime ? (
+        <Button size="small" onClick={() => setRuntimeEditorOpen(true)}>
+          Editar configuração dos agentes
+        </Button>
+      ) : null}
+      {detail.status !== "created" && detail.execution_configuration ? (
+        <Typography variant="caption" color="text.secondary">
+          A configuração é bloqueada após o início da sessão.
+        </Typography>
+      ) : null}
 
       <SurfaceCard title="Workflow" subtitle="Pipeline progress">
         <WorkflowGraph
@@ -292,6 +311,16 @@ export function SessionWorkspace({ runId }: { runId: string }) {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {detail.execution_configuration ? (
+        <RuntimeConfigurationEditorDialog
+          runId={runId}
+          open={runtimeEditorOpen}
+          onClose={() => setRuntimeEditorOpen(false)}
+          initialConfiguration={detail.execution_configuration}
+          onSaved={() => detailQuery.refetch()}
+        />
+      ) : null}
     </Stack>
   );
 }

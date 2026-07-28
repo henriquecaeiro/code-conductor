@@ -235,6 +235,34 @@ export function useCancelRun(runId: string) {
   });
 }
 
+export function useUpdateRunExecutionConfiguration(runId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (execution_configuration: ExecutionConfiguration) => {
+      const { data, error } = await apiClient.PUT(
+        "/api/v1/runs/{run_id}/execution-configuration",
+        {
+          params: { path: { run_id: runId } },
+          body: { execution_configuration },
+        },
+      );
+
+      if (error) {
+        throwApiError(error);
+      }
+
+      return data as RunExecutionConfiguration;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.runs.executionConfiguration(runId),
+      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.runs.detail(runId) });
+    },
+  });
+}
+
 export function useResumeRun(runId: string) {
   const queryClient = useQueryClient();
 
