@@ -1,0 +1,45 @@
+/** Visual tokens extracted from Figma file Fa5l0fGhupyuo5aRgrFxn3. */
+export const figmaTokens = {
+  canvas: "#080b19",
+  sidebar: "#0d1124",
+  sidebarActive: "#211a43",
+  surface: "#11162a",
+  surfaceRaised: "#171d35",
+  surfaceInset: "#182039",
+  surfacePill: "#222940",
+  surfaceMuted: "#131a30",
+  connection: "#101c29",
+  border: "#28304d",
+  textPrimary: "#f6f7ff",
+  textSecondary: "#9ba5c4",
+  accent: "#8157ff",
+  accentSoft: "#251d4a",
+  accentText: "#a58cff",
+  accentCyan: "#4edbff",
+  success: "#33d69f",
+  successSoft: "#102c28",
+  successText: "#b8f4d9",
+  warning: "#ffb84d",
+  warningSoft: "#332510",
+  warningCard: "#23180d",
+  warningText: "#ffe2b6",
+  warningMuted: "#d8b985",
+  error: "#ff6b7a",
+  barMuted: "#2a3457",
+  sidebarWidth: 244,
+  radiusSm: 10,
+  radiusMd: 11,
+  radiusLg: 14,
+  radiusXl: 16,
+  radius2xl: 18,
+} as const;
+
+export type FigmaStatusTone = "purple" | "orange" | "green" | "cyan" | "muted";
+
+export const statusDotColors: Record<FigmaStatusTone, string> = {
+  purple: figmaTokens.accent,
+  orange: figmaTokens.warning,
+  green: figmaTokens.success,
+  cyan: figmaTokens.accentCyan,
+  muted: figmaTokens.textSecondary,
+};
