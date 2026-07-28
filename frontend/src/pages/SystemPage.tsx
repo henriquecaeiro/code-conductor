@@ -7,17 +7,24 @@ import { FigmaStatusPill } from "@/components/figma/FigmaStatusPill";
 import { ProviderBadge } from "@/components/common/Badges";
 import { ErrorState } from "@/components/feedback/StateViews";
 import { PageSkeleton } from "@/components/feedback/Skeletons";
-import { useReadiness } from "@/features/system/hooks";
+import { useReadiness, useRuntimeCatalog } from "@/features/system/hooks";
 
 export function SystemPage() {
   const readinessQuery = useReadiness();
+  const catalogQuery = useRuntimeCatalog();
 
   if (readinessQuery.isLoading) {
     return <PageSkeleton />;
   }
 
   if (readinessQuery.isError) {
-    return <ErrorState onRetry={() => readinessQuery.refetch()} />;
+    return (
+      <ErrorState
+        onRetry={() => {
+          void readinessQuery.refetch();
+        }}
+      />
+    );
   }
 
   const readiness = readinessQuery.data;
@@ -80,6 +87,53 @@ export function SystemPage() {
                   {labels.system.limitations}: {provider.limitations.join("; ")}
                 </Typography>
               ) : null}
+            </Stack>
+          ))}
+        </Stack>
+      </SurfaceCard>
+      <SurfaceCard title="Catálogo de runtime">
+        <Stack spacing={2}>
+          {catalogQuery.isLoading ? (
+            <Typography variant="body2">Carregando catálogo…</Typography>
+          ) : null}
+          {catalogQuery.isError ? (
+            <Alert
+              severity="warning"
+              action={
+                <Typography
+                  component="button"
+                  onClick={() => catalogQuery.refetch()}
+                  sx={{ cursor: "pointer", color: "inherit" }}
+                >
+                  Tentar novamente
+                </Typography>
+              }
+            >
+              Catálogo temporariamente indisponível.
+            </Alert>
+          ) : null}
+          {catalogQuery.data?.providers.map((provider) => (
+            <Stack key={provider.provider} spacing={0.75}>
+              <Typography sx={{ fontWeight: 600 }}>{provider.provider}</Typography>
+              {provider.models.map((model) => (
+                <Typography
+                  key={model.id}
+                  variant="caption"
+                  sx={{ color: figmaTokens.textSecondary }}
+                >
+                  {model.label} — esforços: {model.supported_efforts.join(", ")} —
+                  padrão: {model.default_effort}
+                </Typography>
+              ))}
+              {provider.limitations.map((limitation) => (
+                <Typography
+                  key={limitation}
+                  variant="caption"
+                  sx={{ color: figmaTokens.warning }}
+                >
+                  {limitation}
+                </Typography>
+              ))}
             </Stack>
           ))}
         </Stack>

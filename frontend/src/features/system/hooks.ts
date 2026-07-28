@@ -41,3 +41,19 @@ export function useHealth() {
     staleTime: 30_000,
   });
 }
+
+export function useRuntimeCatalog() {
+  return useQuery({
+    queryKey: queryKeys.system.runtimeCatalog(),
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET("/api/v1/runtime/catalog");
+
+      if (error) {
+        throwApiError(error);
+      }
+
+      return data;
+    },
+    staleTime: 60_000,
+  });
+}

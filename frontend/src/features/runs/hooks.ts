@@ -1,7 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
-import type { RunDetail, RunState, RunSummary, WorkflowStatus } from "@/types/domain";
+import type {
+  ExecutionConfiguration,
+  RunDetail,
+  RunExecutionConfiguration,
+  RunState,
+  RunSummary,
+  WorkflowStatus,
+} from "@/types/domain";
 
 function throwApiError(error: unknown): void {
   if (error instanceof Error) {
@@ -169,6 +176,7 @@ export function useCreateRun() {
       repository_path: string;
       max_attempts: number;
       autostart: boolean;
+      execution_configuration: ExecutionConfiguration;
     }) => {
       const { data, error } = await apiClient.POST("/api/v1/runs", {
         body: payload,
@@ -183,6 +191,23 @@ export function useCreateRun() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.runs.all() });
     },
+  });
+}
+
+export function useRunExecutionConfiguration(runId: string) {
+  return useQuery({
+    queryKey: queryKeys.runs.executionConfiguration(runId),
+    queryFn: async () => {
+      const { data, error } = await apiClient.GET(
+        "/api/v1/runs/{run_id}/execution-configuration",
+        { params: { path: { run_id: runId } } },
+      );
+      if (error) {
+        throwApiError(error);
+      }
+      return data as RunExecutionConfiguration;
+    },
+    enabled: Boolean(runId),
   });
 }
 

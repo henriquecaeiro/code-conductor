@@ -131,6 +131,35 @@ export function SessionInspector({
         </Box>
       ) : null}
 
+      {detail.execution_configuration ? (
+        <Accordion elevation={0} defaultExpanded>
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            <Typography variant="caption">Configuração da sessão</Typography>
+          </AccordionSummary>
+          <AccordionDetails>
+            <Typography variant="caption" sx={{ display: "block", mb: 1 }}>
+              Modo:{" "}
+              {detail.execution_configuration.mode === "automatic"
+                ? "Automático"
+                : "Personalizado"}
+            </Typography>
+            {detail.execution_configuration.stage_profiles.map((profile) => (
+              <Typography
+                key={profile.stage}
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: "block", mb: 0.5 }}
+              >
+                {stageLabel(profile.stage)}:{" "}
+                {profile.effective_provider ?? profile.requested_provider ?? "—"} /{" "}
+                {profile.effective_model ?? profile.requested_model ?? "—"} /{" "}
+                {profile.effective_effort}
+              </Typography>
+            ))}
+          </AccordionDetails>
+        </Accordion>
+      ) : null}
+
       <Accordion elevation={0} defaultExpanded={false}>
         <AccordionSummary expandIcon={<ExpandMoreIcon />}>
           <Typography variant="caption">{labels.runDetail.technicalDetails}</Typography>

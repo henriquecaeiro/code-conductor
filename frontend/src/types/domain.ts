@@ -12,6 +12,15 @@ export type WorkflowStatus = components["schemas"]["WorkflowStatus"];
 export type WorkflowStage = components["schemas"]["WorkflowStage"];
 export type ApprovalType = components["schemas"]["ApprovalType"];
 export type ApprovalStatus = components["schemas"]["ApprovalStatus"];
+export type ExecutionMode = components["schemas"]["ExecutionMode"];
+export type ReasoningEffort = components["schemas"]["ReasoningEffort"];
+export type ExecutionConfiguration = components["schemas"]["ExecutionConfiguration"];
+export type StageExecutionProfile = components["schemas"]["StageExecutionProfile"];
+export type RunExecutionConfiguration =
+  components["schemas"]["RunExecutionConfigurationView"];
+export type RunStageProfile = components["schemas"]["RunStageProfile"];
+export type RuntimeCatalog = components["schemas"]["RuntimeCatalog"];
+export type RuntimeProviderCatalog = components["schemas"]["RuntimeProviderCatalog"];
 
 export type TaskSpecification = {
   title: string;
