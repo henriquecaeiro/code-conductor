@@ -5,6 +5,7 @@ import {
   InputLabel,
   MenuItem,
   Select,
+  Alert,
 } from "@mui/material";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -15,14 +16,13 @@ import { ApprovalDialog } from "@/components/common/ApprovalDialog";
 import { ErrorState, EmptyState } from "@/components/feedback/StateViews";
 import { TableSkeleton } from "@/components/feedback/Skeletons";
 import { useApproveGate, useRejectGate } from "@/features/approvals/hooks";
-import { useRunsList } from "@/features/runs/hooks";
-import { useRunApprovals } from "@/features/runs/hooks";
+import { usePendingApprovalsAcrossRuns } from "@/features/approvals/usePendingApprovalsAcrossRuns";
 import { ApiError } from "@/api/client";
 import type { ApprovalView } from "@/types/domain";
 
 export function ApprovalsPage() {
   const navigate = useNavigate();
-  const runsQuery = useRunsList({ page: 1, pageSize: 100 });
+  const pendingQuery = usePendingApprovalsAcrossRuns();
   const [filter, setFilter] = useState<"pending" | "all">("pending");
   const [selected, setSelected] = useState<ApprovalView | null>(null);
   const [dialogMode, setDialogMode] = useState<"approve" | "reject">("approve");
@@ -31,31 +31,15 @@ export function ApprovalsPage() {
   const approveGate = useApproveGate();
   const rejectGate = useRejectGate();
 
-  const pendingRunIds = useMemo(
-    () =>
-      (runsQuery.data ?? [])
-        .filter((run) => run.status === "waiting_approval")
-        .map((run) => run.run_id),
-    [runsQuery.data],
-  );
-
-  const firstPendingRunId = pendingRunIds[0];
-
-  const approvalsQuery = useRunApprovals(firstPendingRunId ?? "");
-
   const allApprovals = useMemo(() => {
-    if (!approvalsQuery.data) {
-      return [];
+    const data = pendingQuery.approvals;
+
+    if (filter === "pending") {
+      return data;
     }
 
-    return approvalsQuery.data.filter((approval) => {
-      if (filter === "pending") {
-        return approval.status === "pending";
-      }
-
-      return true;
-    });
-  }, [approvalsQuery.data, filter]);
+    return data;
+  }, [pendingQuery.approvals, filter]);
 
   const openDialog = (approval: ApprovalView, mode: "approve" | "reject") => {
     setSelected(approval);
@@ -86,8 +70,7 @@ export function ApprovalsPage() {
       }
 
       setSelected(null);
-      runsQuery.refetch();
-      approvalsQuery.refetch();
+      pendingQuery.refetch();
     } catch (err) {
       if (err instanceof ApiError && err.code === "approval_already_decided") {
         setError(labels.approvals.alreadyDecided);
@@ -117,9 +100,14 @@ export function ApprovalsPage() {
           <MenuItem value="all">{labels.approvals.all}</MenuItem>
         </Select>
       </FormControl>
-      {runsQuery.isLoading || approvalsQuery.isLoading ? <TableSkeleton /> : null}
-      {runsQuery.isError ? <ErrorState onRetry={() => runsQuery.refetch()} /> : null}
-      {allApprovals.length === 0 && !runsQuery.isLoading ? (
+      {pendingQuery.partialError ? (
+        <Alert severity="warning">{labels.approvals.partialError}</Alert>
+      ) : null}
+      {pendingQuery.isLoading ? <TableSkeleton /> : null}
+      {pendingQuery.isError ? (
+        <ErrorState onRetry={() => pendingQuery.refetch()} />
+      ) : null}
+      {allApprovals.length === 0 && !pendingQuery.isLoading ? (
         <EmptyState message={labels.approvals.empty} />
       ) : null}
       <Stack spacing={2}>
