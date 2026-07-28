@@ -1,5 +1,18 @@
 # Frontend architecture
 
+## Agent runtime configuration
+
+`AgentRuntimeConfiguration` is embedded in `NewRunPage` and uses React Hook
+Form plus Zod. It never hardcodes model options: `useRuntimeCatalog` reads the
+typed OpenAPI endpoint, provider selection filters models, and model selection
+filters confirmed efforts. Unavailable providers and the Implementer/Reviewer
+conflict are disabled in the UI and validated again by the backend.
+
+`SessionInspector` renders the persisted requested/effective profiles from
+`RunDetail`; `SystemPage` renders the same catalog with availability,
+limitations and default efforts. The generated OpenAPI types are the shared
+wire contract.
+
 ## Visão geral
 
 ```mermaid

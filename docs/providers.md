@@ -1,5 +1,18 @@
 # Providers
 
+## Per-run selection and reasoning effort
+
+The global allowlist remains in `config/providers.yaml`; confirmed model effort
+capabilities live in `config/model_capabilities.yaml`. The API exposes their
+health-filtered intersection at `GET /api/v1/runtime/catalog`.
+
+Automatic runs keep deterministic routing and fallback. Custom runs pin the
+exact provider/model/effort for each stage and deliberately disable silent
+fallback. Cursor models currently expose only `automatic`, because the
+installed Cursor CLI encodes effort in model identifiers rather than offering
+a separately confirmed effort flag. Codex effort is translated by the Codex
+adapter only after catalog validation.
+
 CodeConductor runs agents through **CLIs that are already installed and signed
 in on the machine**. It never calls a paid HTTP API, never asks for an API key
 and never automates a graphical interface.

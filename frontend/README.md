@@ -49,6 +49,14 @@ npm run api:generate
 npm run api:check
 ```
 
+## Configuração dos agentes
+
+Nova sessão inicia em **Automático — recomendado**. Em **Personalizado**, o
+formulário consulta `/api/v1/runtime/catalog` e oferece provider, modelo e
+esforço por etapa. Modelos e esforços não são hardcoded no frontend. O Revisor
+não pode usar o provider do Implementador, e o Resumo final pode herdar Product
+Owner. A configuração persistida aparece no Run inspector.
+
 ## Scripts
 
 | Script                  | Descrição                    |

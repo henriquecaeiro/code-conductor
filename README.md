@@ -163,10 +163,18 @@ claude   disabled
 
 ## Configuration
 
-`config/providers.yaml`, `config/models.yaml`, `config/routing.yaml` and
-`config/budgets.yaml`. Environment overrides (no credentials):
+`config/providers.yaml`, `config/models.yaml`, `config/model_capabilities.yaml`,
+`config/routing.yaml` and `config/budgets.yaml`. Environment overrides (no
+credentials):
 
 ```
+
+Each run defaults to automatic routing. Clients may instead submit a custom,
+immutable profile for Product Owner, Investigation, Implementation, Review and
+Final Summary. A custom profile pins the exact provider, model and confirmed
+reasoning effort; it never silently falls back. The Reviewer must use a
+different provider from the Implementer. If omitted, Final Summary inherits the
+Product Owner profile. See [docs/configuration.md](docs/configuration.md).
 CODE_CONDUCTOR_DATABASE_URL       CODE_CONDUCTOR_ARTIFACTS_DIR
 CODE_CONDUCTOR_CODEX_ENABLED      CODE_CONDUCTOR_CODEX_COMMAND
 CODE_CONDUCTOR_CURSOR_ENABLED     CODE_CONDUCTOR_CURSOR_COMMAND

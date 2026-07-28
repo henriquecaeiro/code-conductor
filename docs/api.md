@@ -16,10 +16,13 @@ Base URL in the examples: `http://127.0.0.1:8000`.
 |---|---|---|
 | `GET` | `/health` | Liveness — the process is up |
 | `GET` | `/ready` | Readiness — storage answers, providers probed |
+| `GET` | `/api/v1/runtime/catalog` | Valid provider, model and effort options |
 | `POST` | `/api/v1/runs` | Create a run from an informal request |
 | `GET` | `/api/v1/runs` | List runs, filterable by status |
 | `GET` | `/api/v1/runs/{run_id}` | The run and every report it produced |
 | `GET` | `/api/v1/runs/{run_id}/state` | Current stage, active agent, step history |
+| `GET` | `/api/v1/runs/{run_id}/execution-configuration` | Stored requested/effective profiles |
+| `PUT` | `/api/v1/runs/{run_id}/execution-configuration` | Replace profiles before the first step |
 | `GET` | `/api/v1/runs/{run_id}/events` | Persisted events, pageable |
 | `GET` | `/api/v1/runs/{run_id}/events/stream` | Live events over SSE |
 | `GET` | `/api/v1/runs/{run_id}/artifacts` | Artifacts with hash and size |
