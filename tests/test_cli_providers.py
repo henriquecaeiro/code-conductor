@@ -314,6 +314,33 @@ def test_codex_leaves_the_effort_alone_when_not_configured() -> None:
     )
 
 
+def test_codex_translates_validated_custom_effort_to_separate_argv() -> None:
+    invocation = codex_provider().build_invocation(
+        specification_request(reasoning_effort="max"),
+        prompt="prompt",
+        model="gpt-5.6-terra",
+        permissions=profile_for(AgentRole.PRODUCT_OWNER),
+        working_directory=None,
+        resume_session_id=None,
+    )
+
+    assert (
+        invocation.arguments[invocation.arguments.index("--config") + 1]
+        == 'model_reasoning_effort="max"'
+    )
+    assert all(";" not in argument for argument in invocation.arguments)
+
+
+@pytest.mark.asyncio
+async def test_codex_rejects_non_canonical_effort_before_launch() -> None:
+    response = await codex_provider().execute(
+        specification_request(reasoning_effort="medium; echo unsafe")
+    )
+
+    assert response.success is False
+    assert response.error_code == ErrorCode.MODEL_NOT_AVAILABLE.value
+
+
 def test_codex_puts_the_prompt_marker_last_without_resume() -> None:
     invocation = codex_provider().build_invocation(
         specification_request(),
@@ -453,6 +480,17 @@ def cursor_provider(command: str = "cursor-agent") -> CursorCliProvider:
     return CursorCliProvider(
         provider_settings(ProviderName.CURSOR, command=command),
     )
+
+
+@pytest.mark.asyncio
+async def test_cursor_rejects_separate_effort_before_launch() -> None:
+    response = await cursor_provider().execute(
+        specification_request(reasoning_effort="high")
+    )
+
+    assert response.success is False
+    assert response.error_code == ErrorCode.MODEL_NOT_AVAILABLE.value
+    assert "controlled by the selected model" in (response.error_message or "")
 
 
 def test_cursor_detects_a_missing_session_from_real_output() -> None:

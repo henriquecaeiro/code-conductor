@@ -6,7 +6,7 @@ from uuid import UUID
 
 from code_conductor.config.schema import ProviderSettings
 from code_conductor.domain.agents import AgentRequest, AgentResponse
-from code_conductor.domain.enums import ErrorCode, ProviderName
+from code_conductor.domain.enums import ErrorCode, ProviderName, ReasoningEffort
 from code_conductor.domain.providers import (
     ProviderCapabilities,
     ProviderHealth,
@@ -255,6 +255,22 @@ class CliAgentProvider(AgentProvider):
 
         return None
 
+    def reasoning_effort_for(self, request: AgentRequest) -> ReasoningEffort:
+        """Resolve only canonical effort values before an adapter builds argv."""
+        value = request.metadata.get("reasoning_effort")
+        if value is None:
+            return ReasoningEffort.AUTOMATIC
+        if not isinstance(value, str):
+            raise UnsupportedReasoningEffortError(
+                "Reasoning effort must be a canonical string."
+            )
+        try:
+            return ReasoningEffort(value)
+        except ValueError as error:
+            raise UnsupportedReasoningEffortError(
+                f"Reasoning effort {value!r} is not supported."
+            ) from error
+
     async def _run(
         self,
         arguments: tuple[str, ...],
@@ -378,7 +394,7 @@ class CliAgentProvider(AgentProvider):
                 resume_session_id=resume_session_id,
                 token=token,
             )
-        except ModelNotAllowedError as error:
+        except (ModelNotAllowedError, UnsupportedReasoningEffortError) as error:
             return self.normalize_response(
                 request,
                 output=None,
@@ -522,3 +538,7 @@ class CliAgentProvider(AgentProvider):
 
 class ModelNotAllowedError(ValueError):
     """Raised when a request asks for a model outside the provider allowlist."""
+
+
+class UnsupportedReasoningEffortError(ValueError):
+    """Raised before argv construction for a non-canonical effort."""

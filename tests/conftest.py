@@ -5,7 +5,7 @@ from pathlib import Path
 
 from code_conductor.config.schema import ProviderSettings
 from code_conductor.domain.agents import AgentRequest, AgentResponse
-from code_conductor.domain.enums import AgentRole, ProviderName
+from code_conductor.domain.enums import AgentRole, ProviderName, ReasoningEffort
 from code_conductor.domain.providers import ProviderHealth
 from code_conductor.providers.mock import MockAgentProvider
 
@@ -173,5 +173,7 @@ def provider_settings(
         timeout_seconds=timeout_seconds,
         allowed_models=allowed_models,
         default_model=default_model,
-        reasoning_effort=reasoning_effort,
+        reasoning_effort=(
+            ReasoningEffort(reasoning_effort) if reasoning_effort else None
+        ),
     )

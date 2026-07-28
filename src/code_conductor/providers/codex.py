@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Any
 
 from code_conductor.domain.agents import AgentRequest
+from code_conductor.domain.enums import ReasoningEffort
 from code_conductor.domain.providers import ProviderCapabilities, ProviderUsage
 from code_conductor.providers.cli import CliAgentProvider, CliExecution, CliInvocation
 from code_conductor.providers.permissions import PermissionProfile
@@ -88,10 +89,20 @@ class CodexCliProvider(CliAgentProvider):
         # A global effort such as "max" is accepted by only some models and is
         # rejected with a 400 by the rest, which would make routing depend on a
         # setting CodeConductor does not own.
-        if self.settings.reasoning_effort:
+        effort = self.reasoning_effort_for(request)
+        effective_effort = (
+            (
+                self.settings.reasoning_effort.value
+                if self.settings.reasoning_effort is not None
+                else None
+            )
+            if effort is ReasoningEffort.AUTOMATIC
+            else effort.value
+        )
+        if effective_effort:
             arguments += [
                 "--config",
-                f'model_reasoning_effort="{self.settings.reasoning_effort}"',
+                f'model_reasoning_effort="{effective_effort}"',
             ]
 
         # `codex exec resume` accepts neither --sandbox nor --cd: it continues

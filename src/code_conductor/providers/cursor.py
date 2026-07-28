@@ -3,8 +3,14 @@ from pathlib import Path
 from typing import Any
 
 from code_conductor.domain.agents import AgentRequest
+from code_conductor.domain.enums import ReasoningEffort
 from code_conductor.domain.providers import ProviderCapabilities, ProviderUsage
-from code_conductor.providers.cli import CliAgentProvider, CliExecution, CliInvocation
+from code_conductor.providers.cli import (
+    CliAgentProvider,
+    CliExecution,
+    CliInvocation,
+    UnsupportedReasoningEffortError,
+)
 from code_conductor.providers.permissions import PermissionProfile
 from code_conductor.providers.process import ProcessResult
 
@@ -92,6 +98,12 @@ class CursorCliProvider(CliAgentProvider):
         working_directory: Path | None,
         resume_session_id: str | None,
     ) -> CliInvocation:
+        effort = self.reasoning_effort_for(request)
+        if effort is not ReasoningEffort.AUTOMATIC:
+            raise UnsupportedReasoningEffortError(
+                "Cursor reasoning effort is controlled by the selected model."
+            )
+
         # `--trust` only marks the workspace as trusted so a non-interactive
         # run can start. It is not `--force`/`--yolo`, which would pre-approve
         # command execution; those are never passed.

@@ -24,6 +24,9 @@ from code_conductor.application.planner import (
     next_action,
     summary_action,
 )
+from code_conductor.application.runtime import (
+    validate_execution_configuration,
+)
 from code_conductor.config.schema import CodeConductorConfig
 from code_conductor.domain.agents import AgentRequest
 from code_conductor.domain.approvals import ApprovalRequest
@@ -36,8 +39,10 @@ from code_conductor.domain.enums import (
     ArtifactType,
     ErrorCode,
     EventSourceType,
+    ExecutionMode,
     ModelTier,
     ProviderName,
+    ReasoningEffort,
     ReviewVerdict,
     StepStatus,
     WorkflowEventType,
@@ -46,6 +51,11 @@ from code_conductor.domain.enums import (
 )
 from code_conductor.domain.events import WorkflowEvent
 from code_conductor.domain.providers import ProviderHealth, ProviderUsage
+from code_conductor.domain.runtime import (
+    CONFIGURABLE_STAGES,
+    ExecutionConfiguration,
+    RunStageProfile,
+)
 from code_conductor.domain.state import WorkflowState
 from code_conductor.domain.steps import StepRecord, utc_now
 from code_conductor.git.worktree import (
@@ -64,7 +74,11 @@ from code_conductor.routing.budget import (
     BudgetLedger,
     PremiumApprovalRequiredError,
 )
-from code_conductor.routing.models import Complexity, ModelRoutingRequest
+from code_conductor.routing.models import (
+    Complexity,
+    ModelRoutingDecision,
+    ModelRoutingRequest,
+)
 from code_conductor.routing.router import ModelRouter, NoAvailableProviderError
 
 ARTIFACT_FOR_STAGE: dict[WorkflowStage, ArtifactType] = {
@@ -222,9 +236,19 @@ class RunOrchestrator:
         user_request: str,
         repository_path: Path | None = None,
         max_attempts: int = 3,
+        execution_configuration: ExecutionConfiguration | None = None,
     ) -> WorkflowState:
         """Register a new run and record the request that started it."""
         state = WorkflowState(max_attempts=max_attempts)
+        execution = execution_configuration or ExecutionConfiguration()
+        health = (
+            await self.refresh_health(force=True)
+            if execution.mode is ExecutionMode.CUSTOM
+            else {}
+        )
+        profiles = validate_execution_configuration(
+            self._deps.config, execution, health
+        )
 
         async with self._deps.database.unit_of_work() as uow:
             await uow.repositories.workflows.create(
@@ -232,11 +256,17 @@ class RunOrchestrator:
                 user_request=user_request,
                 repository_path=str(repository_path) if repository_path else None,
             )
+            await uow.repositories.execution_profiles.replace(
+                state.workflow_id, profiles
+            )
             await self._publisher(uow).publish(
                 workflow_id=state.workflow_id,
                 event_type=WorkflowEventType.RUN_CREATED,
                 message="Run created.",
-                data={"max_attempts": max_attempts},
+                data={
+                    "max_attempts": max_attempts,
+                    "execution_mode": execution.mode.value,
+                },
             )
             await self._store_artifact(
                 uow,
@@ -246,6 +276,46 @@ class RunOrchestrator:
             )
 
         return state
+
+    async def execution_profiles(
+        self, workflow_id: UUID
+    ) -> tuple[RunStageProfile, ...]:
+        async with self._deps.database.unit_of_work() as uow:
+            await uow.repositories.workflows.require(workflow_id)
+            return await uow.repositories.execution_profiles.list_for(workflow_id)
+
+    async def update_execution_configuration(
+        self,
+        workflow_id: UUID,
+        execution: ExecutionConfiguration,
+    ) -> tuple[RunStageProfile, ...]:
+        """Replace runtime profiles only before the first step starts."""
+        health = (
+            await self.refresh_health(force=True)
+            if execution.mode is ExecutionMode.CUSTOM
+            else {}
+        )
+        profiles = validate_execution_configuration(
+            self._deps.config, execution, health
+        )
+
+        async with self._lock(workflow_id), self._deps.database.unit_of_work() as uow:
+            state = await uow.repositories.workflows.require(workflow_id)
+            steps = await uow.repositories.steps.list_for(workflow_id)
+            if state.status is not WorkflowStatus.CREATED or steps:
+                raise OrchestrationError(
+                    "Execution configuration is immutable after a run starts."
+                )
+            saved = await uow.repositories.execution_profiles.replace(
+                workflow_id, profiles
+            )
+            await self._publisher(uow).publish(
+                workflow_id=workflow_id,
+                event_type=WorkflowEventType.MODEL_SELECTED,
+                message="Execution configuration updated before start.",
+                data={"execution_mode": execution.mode.value, "source": "user"},
+            )
+            return saved
 
     async def cancel(
         self, workflow_id: UUID, *, reason: str = "Cancelled by the operator."
@@ -684,6 +754,9 @@ class RunOrchestrator:
                 workflow_id
             )
             usage_rows = await uow.repositories.usage.rows_for(workflow_id)
+            profile = await uow.repositories.execution_profiles.for_stage(
+                workflow_id, stage
+            )
 
         ledger = BudgetLedger(self._deps.config.budgets.per_run)
         for row in usage_rows:
@@ -694,24 +767,52 @@ class RunOrchestrator:
                 succeeded=bool(row.succeeded),
             )
 
-        health = await self.refresh_health()
+        if profile is None:
+            async with self._deps.database.unit_of_work() as uow:
+                existing = await uow.repositories.execution_profiles.list_for(
+                    workflow_id
+                )
+                if not existing:
+                    await uow.repositories.execution_profiles.replace(
+                        workflow_id,
+                        tuple(
+                            RunStageProfile(
+                                stage=item,
+                                mode=ExecutionMode.AUTOMATIC,
+                            )
+                            for item in CONFIGURABLE_STAGES
+                        ),
+                    )
+                profile = await uow.repositories.execution_profiles.for_stage(
+                    workflow_id, stage
+                )
+        assert profile is not None
+
+        health = await self.refresh_health(force=profile.mode is ExecutionMode.CUSTOM)
         implementer_provider = await self._implementer_provider(workflow_id)
 
         try:
-            decision = self._router.route(
-                ModelRoutingRequest(
-                    agent_role=role,
-                    complexity=Complexity.MEDIUM,
-                    requires_edit=stage is WorkflowStage.IMPLEMENTATION,
+            if profile.mode is ExecutionMode.CUSTOM:
+                decision = self._custom_decision(
+                    profile,
+                    health=health,
                     implementer_provider=implementer_provider,
-                    # A repeated attempt is evidence the previous model could
-                    # not satisfy the reviewer, which is what escalates a tier.
-                    previous_failures=(
-                        (ErrorCode.REVIEW_REJECTED,) * (state.attempt - 1)
+                )
+            else:
+                decision = self._router.route(
+                    ModelRoutingRequest(
+                        agent_role=role,
+                        complexity=Complexity.MEDIUM,
+                        requires_edit=stage is WorkflowStage.IMPLEMENTATION,
+                        implementer_provider=implementer_provider,
+                        # A repeated attempt is evidence the previous model could
+                        # not satisfy the reviewer, which is what escalates a tier.
+                        previous_failures=(
+                            (ErrorCode.REVIEW_REJECTED,) * (state.attempt - 1)
+                        ),
                     ),
-                ),
-                health=health,
-            )
+                    health=health,
+                )
         except NoAvailableProviderError as error:
             return await self._fail_step(
                 workflow_id,
@@ -720,6 +821,21 @@ class RunOrchestrator:
                 code=ErrorCode.PROVIDER_UNAVAILABLE,
                 message=str(error),
             )
+
+        assert decision.model is not None
+        capability = self._deps.config.model_capabilities.get(
+            decision.provider, decision.model
+        )
+        requested_effort = profile.requested_effort
+        effective_effort = (
+            profile.effective_effort
+            if profile.mode is ExecutionMode.CUSTOM
+            else (
+                capability.default_effort
+                if capability is not None
+                else ReasoningEffort.AUTOMATIC
+            )
+        )
 
         try:
             ledger.ensure_can_call(tier=decision.tier)
@@ -747,10 +863,20 @@ class RunOrchestrator:
             model=decision.model,
             tier=decision.tier,
             routing_reason=decision.reason,
+            execution_mode=profile.mode,
+            requested_effort=requested_effort,
+            effective_effort=effective_effort,
         )
 
         async with self._deps.database.unit_of_work() as uow:
             await uow.repositories.workflows.mark_started(workflow_id)
+            await uow.repositories.execution_profiles.set_effective(
+                workflow_id,
+                stage,
+                provider=decision.provider,
+                model=decision.model,
+                effort=effective_effort,
+            )
             await uow.repositories.steps.add(step)
             publisher = self._publisher(uow)
             await publisher.publish(
@@ -766,14 +892,26 @@ class RunOrchestrator:
                 event_type=WorkflowEventType.PROVIDER_SELECTED,
                 message=f"Selected provider {decision.provider.value}.",
                 stage=stage,
-                data={"provider": decision.provider.value, "reason": decision.reason},
+                data={
+                    "provider": decision.provider.value,
+                    "reason": decision.reason,
+                    "mode": profile.mode.value,
+                    "source": profile.mode.value,
+                },
             )
             await publisher.publish(
                 workflow_id=workflow_id,
                 event_type=WorkflowEventType.MODEL_SELECTED,
                 message=f"Selected model {decision.model} ({decision.tier.value}).",
                 stage=stage,
-                data={"model": decision.model, "tier": decision.tier.value},
+                data={
+                    "model": decision.model,
+                    "tier": decision.tier.value,
+                    "effort": effective_effort.value,
+                    "requested_effort": requested_effort.value,
+                    "mode": profile.mode.value,
+                    "source": profile.mode.value,
+                },
             )
 
         working_directory = await self._working_directory(
@@ -795,7 +933,13 @@ class RunOrchestrator:
             timeout_seconds=self._timeout_for(decision.provider),
             metadata=self._metadata(
                 state, stage=stage, working_directory=working_directory
-            ),
+            )
+            | {
+                "model": decision.model,
+                "execution_mode": profile.mode.value,
+                "requested_effort": requested_effort.value,
+                "reasoning_effort": effective_effort.value,
+            },
         )
 
         control.active_provider = provider
@@ -901,6 +1045,58 @@ class RunOrchestrator:
                 return step.provider
 
         return None
+
+    def _custom_decision(
+        self,
+        profile: RunStageProfile,
+        *,
+        health: dict[ProviderName, ProviderHealth],
+        implementer_provider: ProviderName | None,
+    ) -> ModelRoutingDecision:
+        provider = profile.effective_provider
+        model = profile.effective_model
+        if provider is None or model is None:
+            raise NoAvailableProviderError("The custom runtime profile is incomplete.")
+        provider_health = health.get(provider)
+        settings = self._deps.config.providers.get(provider)
+        if (
+            settings is None
+            or not settings.enabled
+            or provider_health is None
+            or not provider_health.usable
+            or model not in settings.allowed_models
+            or (
+                provider_health.available_models
+                and model not in provider_health.available_models
+            )
+        ):
+            raise NoAvailableProviderError(
+                "custom_runtime_unavailable: The selected provider/model is "
+                "no longer available."
+            )
+        if profile.stage is WorkflowStage.REVIEW and implementer_provider is provider:
+            raise NoAvailableProviderError(
+                "The Reviewer must use a different provider from the Implementer."
+            )
+        capability = self._deps.config.model_capabilities.get(provider, model)
+        if (
+            capability is None
+            or profile.requested_effort not in capability.supported_efforts
+        ):
+            raise NoAvailableProviderError(
+                "custom_runtime_unavailable: The selected reasoning effort is "
+                "not supported."
+            )
+        return ModelRoutingDecision(
+            provider=provider,
+            model=model,
+            tier=ModelTier.BALANCED,
+            reason=(
+                f"custom profile for stage {profile.stage.value}; exact selection, "
+                "fallback disabled"
+            ),
+            fallback_chain=(),
+        )
 
     def _timeout_for(self, provider: ProviderName) -> int:
         settings = self._deps.config.providers.get(provider)
@@ -1094,8 +1290,15 @@ class RunOrchestrator:
 
             usage_payload = response.metadata.get("usage")
             if isinstance(usage_payload, dict):
+                usage = ProviderUsage.model_validate(usage_payload).model_copy(
+                    update={
+                        "execution_mode": step.execution_mode,
+                        "requested_effort": step.requested_effort,
+                        "effective_effort": step.effective_effort,
+                    }
+                )
                 await uow.repositories.usage.record(
-                    ProviderUsage.model_validate(usage_payload),
+                    usage,
                     workflow_id=workflow_id,
                     step_id=step.step_id,
                     tier=decision_tier,
