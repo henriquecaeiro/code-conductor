@@ -43,6 +43,45 @@ async function mockApi(
       },
     });
   });
+  await page.route("**/api/v1/runtime/catalog", async (route) => {
+    await route.fulfill({
+      json: {
+        providers: [
+          {
+            provider: "cursor",
+            enabled: true,
+            installed: true,
+            authenticated: true,
+            models: [
+              {
+                id: "composer-2.5",
+                label: "Composer 2.5",
+                supported_efforts: ["automatic"],
+                default_effort: "automatic",
+              },
+            ],
+            limitations: [],
+          },
+          {
+            provider: "codex",
+            enabled: true,
+            installed: true,
+            authenticated: true,
+            models: [
+              {
+                id: "gpt-5.5",
+                label: "GPT-5.5",
+                supported_efforts: ["automatic", "medium"],
+                default_effort: "medium",
+              },
+            ],
+            limitations: [],
+          },
+        ],
+        recommended_profiles: {},
+      },
+    });
+  });
 
   const runSummary = {
     run_id: RUN_ID,
@@ -86,6 +125,10 @@ async function mockApi(
     task_branch: "task/fix-add",
     worktree_path: "C:/DEV/sample-repo/.worktrees/fix-add",
     commit_sha: null,
+    execution_configuration: {
+      mode: "automatic",
+      stage_profiles: [],
+    },
     ...detailOverrides,
   };
 
@@ -167,6 +210,15 @@ async function mockApi(
 }
 
 test.describe("frontend workflow", () => {
+  async function selectOption(
+    page: import("@playwright/test").Page,
+    index: number,
+    label: string,
+  ) {
+    await page.getByRole("combobox").nth(index).click();
+    await page.getByRole("option", { name: label, exact: false }).click();
+  }
+
   test("dashboard loads and navigates to new session", async ({ page }, testInfo) => {
     await mockApi(page);
 
@@ -196,6 +248,66 @@ test.describe("frontend workflow", () => {
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Aprovar e continuar" }),
+    ).toBeVisible();
+  });
+
+  test("custom runtime configuration persists into workspace", async ({
+    page,
+  }, testInfo) => {
+    await mockApi(page, {
+      execution_configuration: {
+        mode: "custom",
+        stage_profiles: [
+          {
+            stage: "product_owner",
+            mode: "custom",
+            requested_provider: "cursor",
+            requested_model: "composer-2.5",
+            requested_effort: "automatic",
+            effective_provider: "cursor",
+            effective_model: "composer-2.5",
+            effective_effort: "automatic",
+          },
+        ],
+      },
+    });
+
+    await page.goto("/runs/new");
+    await page.getByText("Configuração dos agentes").click();
+    await page.getByLabel("Personalizado").click();
+
+    await selectOption(page, 0, "cursor");
+    await selectOption(page, 1, "Composer 2.5");
+    await selectOption(page, 3, "codex");
+    await selectOption(page, 4, "GPT-5.5");
+    await selectOption(page, 5, "Médio");
+    await selectOption(page, 6, "codex");
+    await selectOption(page, 7, "GPT-5.5");
+    await selectOption(page, 8, "Médio");
+
+    await page.getByRole("combobox").nth(9).click();
+    await expect(page.getByRole("option", { name: /codex/ })).toBeDisabled();
+    await page.getByRole("option", { name: /cursor/ }).click();
+    await selectOption(page, 10, "Composer 2.5");
+
+    await page
+      .getByLabel("Resumo final herda a configuração do Product Owner")
+      .uncheck();
+    await selectOption(page, 12, "cursor");
+    await selectOption(page, 13, "Composer 2.5");
+
+    await page.getByLabel("Solicitação").fill("Corrigir configuração de runtime");
+    await page.getByLabel("Caminho do repositório").fill("C:/DEV/sample-repo");
+    await page.getByRole("button", { name: "Criar sessão" }).click();
+
+    if (testInfo.project.name === "mobile") {
+      await page.getByRole("button", { name: "Abrir inspector" }).click();
+    }
+    await expect(
+      page.getByRole("button", { name: "Configuração da sessão" }).last(),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Product Owner: cursor \/ composer-2.5/).last(),
     ).toBeVisible();
   });
 
