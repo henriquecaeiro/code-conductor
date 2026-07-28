@@ -1,0 +1,52 @@
+# Deterministic routing rules, one entry per agent role.
+#
+# The orchestrator itself never asks a model which model to use: the router is
+# a pure function of this file plus the current provider health.
+#
+# `fallback` is only consulted for errors classified as fallback-eligible
+# (see code_conductor.domain.providers.FALLBACK_ELIGIBLE_ERROR_CODES).
+#
+# Claude Code is deliberately absent: it is optional and disabled by default.
+
+roles:
+  # Cheap and read-only. Turning a request into a specification does not need
+  # a reasoning model.
+  product_owner:
+    default_tier: fast
+    escalation_tier: reasoning
+    read_only: true
+    fallback:
+      - provider: cursor
+        model: composer-2.5
+      - provider: codex
+        model: gpt-5.4-mini
+
+  investigator:
+    default_tier: balanced
+    escalation_tier: reasoning
+    read_only: true
+    fallback:
+      - provider: cursor
+        model: gpt-5.5-medium
+      - provider: codex
+        model: gpt-5.6-terra
+
+  # The only role allowed to write, and only inside its worktree.
+  implementer:
+    default_tier: balanced
+    escalation_tier: premium
+    read_only: false
+    fallback:
+      - provider: cursor
+        model: gpt-5.5-medium
+
+  reviewer:
+    default_tier: reasoning
+    escalation_tier: premium
+    read_only: true
+    # Correlated errors are the main risk in review: never review an
+    # implementation with the provider that produced it.
+    distinct_from_implementer: true
+    fallback:
+      - provider: cursor
+        model: gpt-5.6-sol-high

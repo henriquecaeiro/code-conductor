@@ -1,0 +1,33 @@
+# Local consumption limits.
+#
+# None of the supported CLIs exposes a reliable monetary cost for a
+# subscription plan, so the budget is enforced on what can be measured
+# locally: number of calls, retries and premium escalations.
+#
+# When a limit is reached the run pauses and asks for human authorization.
+# CodeConductor never works around a provider rate limit.
+
+per_run:
+  maximum_provider_calls: 12
+  maximum_premium_calls: 1
+  maximum_retries_per_step: 1
+
+providers:
+  codex:
+    # The ChatGPT plan has a finite quota; keep it for work that earns it.
+    reserve_for:
+      - deep_investigation
+      - independent_review
+      - difficult_debugging
+
+  cursor:
+    default_for:
+      - product_owner
+      - routine_investigation
+      - routine_implementation
+
+  claude:
+    default_for:
+      - implementation
+      - codebase_reasoning
+      - review_fallback

@@ -1,0 +1,67 @@
+# Provider installations available to CodeConductor.
+#
+# Every value here is verified against the CLI actually installed on the host.
+# Nothing in this file requires a paid API key: each CLI authenticates with the
+# subscription the user already signed in to.
+#
+# Override any entry with environment variables, for example:
+#   CODE_CONDUCTOR_CODEX_ENABLED=false
+#   CODE_CONDUCTOR_CODEX_COMMAND=codex
+
+providers:
+  - name: mock
+    enabled: true
+    command: mock
+    timeout_seconds: 60
+    # The mock provider never launches a process.
+    allowed_models:
+      - mock-deterministic
+    default_model: mock-deterministic
+
+  - name: codex
+    enabled: true
+    command: codex
+    timeout_seconds: 900
+    # Discovered from the Codex CLI model cache on this host.
+    allowed_models:
+      - gpt-5.6-sol
+      - gpt-5.6-terra
+      - gpt-5.6-luna
+      - gpt-5.5
+      - gpt-5.4
+      - gpt-5.4-mini
+    default_model: gpt-5.5
+    # Pinned so a run does not inherit ~/.codex/config.toml. A global
+    # "max" effort is accepted by gpt-5.6-terra but rejected with a 400 by
+    # gpt-5.5 and gpt-5.4-mini.
+    reasoning_effort: medium
+
+  - name: cursor
+    enabled: true
+    command: cursor-agent
+    timeout_seconds: 900
+    # Reported by `cursor-agent models` on the signed-in account.
+    allowed_models:
+      - auto
+      - composer-2.5
+      - gpt-5.2
+      - gpt-5.5-medium
+      - gpt-5.6-sol-high
+      - cursor-grok-4.5-high
+      - claude-opus-5-thinking-high
+    default_model: composer-2.5
+
+  # Claude Code is an optional integration. It is disabled by default because
+  # it is not authenticated on this host, and CodeConductor must stay fully
+  # functional without it. Sign in with `claude auth login`, then set
+  # CODE_CONDUCTOR_CLAUDE_ENABLED=true (and add it back to config/models.yaml)
+  # to bring it into the routing.
+  - name: claude
+    enabled: false
+    command: claude
+    timeout_seconds: 900
+    # Aliases documented by `claude --help` on the installed version.
+    allowed_models:
+      - sonnet
+      - opus
+    default_model: sonnet

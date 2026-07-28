@@ -69,25 +69,62 @@ class ApprovalDecision(StrEnum):
 
 @unique
 class WorkflowEventType(StrEnum):
-    WORKFLOW_STARTED = "workflow_started"
-    STAGE_STARTED = "stage_started"
-    STAGE_COMPLETED = "stage_completed"
-    ACTION_STARTED = "action_started"
-    ACTION_COMPLETED = "action_completed"
+    """The event vocabulary published on the run stream.
+
+    Names are run-oriented because this is what an operator watches: a run,
+    its steps, the provider decisions behind them, and the gates that stop it.
+    """
+
+    RUN_CREATED = "run_created"
+    RUN_STARTED = "run_started"
+    STEP_STARTED = "step_started"
+    STEP_COMPLETED = "step_completed"
+    PROVIDER_SELECTED = "provider_selected"
+    MODEL_SELECTED = "model_selected"
+    PROVIDER_PROCESS_STARTED = "provider_process_started"
+    PROVIDER_OUTPUT_RECEIVED = "provider_output_received"
+    AGENT_RESPONSE_VALIDATED = "agent_response_validated"
     COMMAND_STARTED = "command_started"
-    COMMAND_COMPLETED = "command_completed"
+    COMMAND_FINISHED = "command_finished"
     TEST_STARTED = "test_started"
-    TEST_COMPLETED = "test_completed"
+    TEST_FINISHED = "test_finished"
     ARTIFACT_CREATED = "artifact_created"
+    REVIEW_APPROVED = "review_approved"
+    REVIEW_REJECTED = "review_rejected"
     APPROVAL_REQUIRED = "approval_required"
     APPROVAL_APPROVED = "approval_approved"
     APPROVAL_REJECTED = "approval_rejected"
-    REVIEW_REJECTED = "review_rejected"
-    REVIEW_APPROVED = "review_approved"
-    ESCALATION_REQUIRED = "escalation_required"
-    WORKFLOW_COMPLETED = "workflow_completed"
-    WORKFLOW_FAILED = "workflow_failed"
-    WORKFLOW_CANCELLED = "workflow_cancelled"
+    RUN_PAUSED = "run_paused"
+    RUN_RESUMED = "run_resumed"
+    RUN_CANCELLED = "run_cancelled"
+    RUN_FAILED = "run_failed"
+    RUN_ESCALATED = "run_escalated"
+    RUN_COMPLETED = "run_completed"
+
+
+TERMINAL_EVENT_TYPES: frozenset[WorkflowEventType] = frozenset(
+    {
+        WorkflowEventType.RUN_COMPLETED,
+        WorkflowEventType.RUN_FAILED,
+        WorkflowEventType.RUN_CANCELLED,
+    }
+)
+
+
+@unique
+class StepStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+@unique
+class ApprovalStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
 
 
 @unique
@@ -131,6 +168,52 @@ class EventSourceType(StrEnum):
     USER = "user"
     AGENT = "agent"
     TOOL = "tool"
+
+
+@unique
+class ProviderName(StrEnum):
+    MOCK = "mock"
+    CURSOR = "cursor"
+    CLAUDE = "claude"
+    CODEX = "codex"
+
+
+@unique
+class ModelTier(StrEnum):
+    FAST = "fast"
+    BALANCED = "balanced"
+    REASONING = "reasoning"
+    PREMIUM = "premium"
+
+
+@unique
+class ProviderSessionStatus(StrEnum):
+    ACTIVE = "active"
+    COMPLETED = "completed"
+    EXPIRED = "expired"
+    ABANDONED = "abandoned"
+
+
+@unique
+class ErrorCode(StrEnum):
+    PROVIDER_NOT_INSTALLED = "provider_not_installed"
+    PROVIDER_NOT_AUTHENTICATED = "provider_not_authenticated"
+    PROVIDER_UNAVAILABLE = "provider_unavailable"
+    PROVIDER_USAGE_LIMIT = "provider_usage_limit"
+    MODEL_NOT_AVAILABLE = "model_not_available"
+    MODEL_RESPONSE_INVALID = "model_response_invalid"
+    MODEL_OUTPUT_TOO_LARGE = "model_output_too_large"
+    PROCESS_TIMEOUT = "process_timeout"
+    PROCESS_CANCELLED = "process_cancelled"
+    PROCESS_EXIT_NON_ZERO = "process_exit_non_zero"
+    PERMISSION_DENIED = "permission_denied"
+    WORKTREE_CREATION_FAILED = "worktree_creation_failed"
+    WORKTREE_DIRTY = "worktree_dirty"
+    TEST_FAILURE = "test_failure"
+    REVIEW_REJECTED = "review_rejected"
+    HUMAN_APPROVAL_REQUIRED = "human_approval_required"
+    BUDGET_EXCEEDED = "budget_exceeded"
+    PREMIUM_APPROVAL_REQUIRED = "premium_approval_required"
 
 
 @unique

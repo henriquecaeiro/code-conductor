@@ -29,3 +29,8 @@ htmlcov/
 # Operating system
 .DS_Store
 Thumbs.db
+# Local database and artifact storage
+*.db
+*.db-shm
+*.db-wal
+artifacts/

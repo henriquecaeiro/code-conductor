@@ -3,7 +3,8 @@ from enum import StrEnum
 from uuid import UUID
 
 from code_conductor.domain.agents import AgentRequest, AgentResponse
-from code_conductor.domain.enums import AgentRole, WorkflowStage
+from code_conductor.domain.enums import AgentRole, ProviderName, WorkflowStage
+from code_conductor.domain.providers import ProviderCapabilities, ProviderHealth
 from code_conductor.providers.base import AgentProvider
 from code_conductor.providers.registry import (
     OutputModelMismatchError,
@@ -11,6 +12,9 @@ from code_conductor.providers.registry import (
     UnknownOutputModelError,
     validate_output,
 )
+
+MOCK_PROVIDER_VERSION = "1.0.0"
+MOCK_MODEL = "mock-deterministic"
 
 
 class MockScenario(StrEnum):
@@ -42,11 +46,28 @@ class MockAgentProvider(AgentProvider):
         self._active_cancellations: dict[UUID, asyncio.Event] = {}
 
     @property
-    def name(self) -> str:
-        return "mock"
+    def name(self) -> ProviderName:
+        return ProviderName.MOCK
 
-    async def healthcheck(self) -> bool:
-        return True
+    async def discover_capabilities(self) -> ProviderCapabilities:
+        return ProviderCapabilities(
+            supports_json_output=True,
+            supports_cancellation=True,
+            supports_working_directory=False,
+        )
+
+    async def health_check(self) -> ProviderHealth:
+        return ProviderHealth(
+            provider=ProviderName.MOCK,
+            installed=True,
+            authenticated=True,
+            version=MOCK_PROVIDER_VERSION,
+            capabilities=await self.discover_capabilities(),
+            available_models=(MOCK_MODEL,),
+            limitations=(
+                "Responses are deterministic fixtures and never reach an AI service.",
+            ),
+        )
 
     async def cancel(self, request_id: UUID) -> bool:
         cancellation = self._active_cancellations.get(request_id)
@@ -112,6 +133,7 @@ class MockAgentProvider(AgentProvider):
 
             output = self._output_for(
                 output_model_name,
+                attempt=request.attempt,
                 review_rejected=scenario is MockScenario.REVIEW_REJECTED,
             )
 
@@ -181,13 +203,24 @@ class MockAgentProvider(AgentProvider):
             return "cancelled" if cancellation.is_set() else None
 
         elapsed_limit = min(delay_seconds, float(request.timeout_seconds))
-        try:
-            await asyncio.wait_for(cancellation.wait(), timeout=elapsed_limit)
-            return "cancelled"
-        except TimeoutError:
-            if delay_seconds > request.timeout_seconds:
-                return "timeout"
-            return None
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + elapsed_limit
+
+        while True:
+            remaining_seconds = deadline - loop.time()
+            if remaining_seconds <= 0:
+                return "timeout" if delay_seconds > request.timeout_seconds else None
+
+            try:
+                await asyncio.wait_for(
+                    cancellation.wait(),
+                    timeout=remaining_seconds,
+                )
+                return "cancelled"
+            except TimeoutError:
+                # Some event loops can wake up slightly before their scheduled
+                # timeout. Recheck the deadline so the configured delay is met.
+                continue
 
     def _output_model_for(self, request: AgentRequest) -> str:
         output_models = {
@@ -215,14 +248,18 @@ class MockAgentProvider(AgentProvider):
         self,
         model_name: str,
         *,
+        attempt: int,
         review_rejected: bool,
     ) -> dict[str, object]:
         outputs = {
             "TaskSpecification": _task_specification(),
             "InvestigationReport": _investigation_report(),
-            "ImplementationReport": _implementation_report(),
-            "ReviewReport": _review_report(rejected=review_rejected),
-            "FinalSummary": _final_summary(),
+            "ImplementationReport": _implementation_report(attempt=attempt),
+            "ReviewReport": _review_report(
+                attempt=attempt,
+                rejected=review_rejected,
+            ),
+            "FinalSummary": _final_summary(attempt=attempt),
         }
         return outputs[model_name]
 
@@ -307,10 +344,10 @@ def _investigation_report() -> dict[str, object]:
     }
 
 
-def _implementation_report() -> dict[str, object]:
+def _implementation_report(*, attempt: int) -> dict[str, object]:
     return {
         "summary": "Implemented deterministic mock execution and response validation.",
-        "attempt": 1,
+        "attempt": attempt,
         "changed_files": [
             {
                 "path": "src/code_conductor/providers/mock.py",
@@ -340,13 +377,13 @@ def _implementation_report() -> dict[str, object]:
     }
 
 
-def _review_report(*, rejected: bool) -> dict[str, object]:
+def _review_report(*, attempt: int, rejected: bool) -> dict[str, object]:
     criterion_status = "failed" if rejected else "passed"
     report: dict[str, object] = {
         "summary": (
             "The implementation was reviewed against the mock acceptance criteria."
         ),
-        "implementation_attempt": 1,
+        "implementation_attempt": attempt,
         "verdict": "rejected" if rejected else "approved",
         "reviewed_diff_artifact_id": "mock-diff-001",
         "acceptance_criteria": [
@@ -383,11 +420,11 @@ def _review_report(*, rejected: bool) -> dict[str, object]:
     return report
 
 
-def _final_summary() -> dict[str, object]:
+def _final_summary(*, attempt: int) -> dict[str, object]:
     return {
         "summary": "The deterministic provider workflow completed successfully.",
         "outcome": "All mock outputs were validated without contacting an AI service.",
-        "implementation_attempt": 1,
+        "implementation_attempt": attempt,
         "changed_files": ["src/code_conductor/providers/mock.py"],
         "tests_summary": "The mock provider tests completed successfully.",
         "artifact_ids": ["mock-diff-001", "mock-agent-output"],
