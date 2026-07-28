@@ -1,4 +1,5 @@
 import { createTheme, type PaletteMode, type ThemeOptions } from "@mui/material/styles";
+import { figmaTokens } from "@/app/theme/figmaTokens";
 import { agentColors } from "@/features/session/agentConfig";
 
 const statusColors = {
@@ -19,22 +20,26 @@ export function getDesignTokens(mode: PaletteMode): ThemeOptions {
     palette: {
       mode,
       primary: {
-        main: isLight ? "#0d47a1" : "#4fc3f7",
-        light: isLight ? "#5472d3" : "#80d8ff",
-        dark: isLight ? "#002171" : "#0093c4",
+        main: isLight ? "#5b3fd4" : figmaTokens.accent,
+        light: isLight ? "#7c5fff" : figmaTokens.accentText,
+        dark: isLight ? "#3d2a9e" : "#6d46e0",
       },
       secondary: {
-        main: isLight ? "#00695c" : "#4db6ac",
+        main: isLight ? "#0891b2" : figmaTokens.accentCyan,
       },
       background: {
-        default: isLight ? "#f0f4f8" : "#0b1220",
-        paper: isLight ? "#ffffff" : "#141c2b",
+        default: isLight ? "#f4f6fb" : figmaTokens.canvas,
+        paper: isLight ? "#ffffff" : figmaTokens.surface,
       },
-      divider: isLight ? "#e2e8f0" : "#2d3748",
-      success: { main: statusColors.completed },
-      warning: { main: statusColors.waiting_approval },
-      error: { main: statusColors.failed },
-      info: { main: statusColors.running },
+      divider: isLight ? "#e2e8f0" : figmaTokens.border,
+      text: {
+        primary: isLight ? "#0f172a" : figmaTokens.textPrimary,
+        secondary: isLight ? "#64748b" : figmaTokens.textSecondary,
+      },
+      success: { main: isLight ? statusColors.completed : figmaTokens.success },
+      warning: { main: isLight ? statusColors.waiting_approval : figmaTokens.warning },
+      error: { main: isLight ? statusColors.failed : figmaTokens.error },
+      info: { main: isLight ? statusColors.running : figmaTokens.accentCyan },
     },
     typography: {
       fontFamily: '"Inter", "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif',
@@ -44,7 +49,7 @@ export function getDesignTokens(mode: PaletteMode): ThemeOptions {
       body2: { fontSize: "0.875rem", lineHeight: 1.55 },
       caption: { fontSize: "0.75rem" },
     },
-    shape: { borderRadius: 10 },
+    shape: { borderRadius: figmaTokens.radiusMd },
     components: {
       MuiButton: {
         defaultProps: { disableElevation: true },
@@ -67,10 +72,10 @@ export function getDesignTokens(mode: PaletteMode): ThemeOptions {
     },
     custom: {
       surfaces: {
-        elevated: isLight ? "#ffffff" : "#1a2332",
-        chat: isLight ? "#f8fafc" : "#0f1724",
-        inspector: isLight ? "#f1f5f9" : "#121a28",
-        graphNode: isLight ? "#ffffff" : "#1e293b",
+        elevated: isLight ? "#ffffff" : figmaTokens.surfaceRaised,
+        chat: isLight ? "#f8fafc" : figmaTokens.surfaceMuted,
+        inspector: isLight ? "#f1f5f9" : figmaTokens.surfaceInset,
+        graphNode: isLight ? "#ffffff" : figmaTokens.surfaceInset,
       },
       borders: {
         subtle: isLight ? "rgba(15, 23, 42, 0.08)" : "rgba(148, 163, 184, 0.16)",

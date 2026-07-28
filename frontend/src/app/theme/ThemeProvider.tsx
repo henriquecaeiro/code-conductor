@@ -41,7 +41,7 @@ function readStoredMode(): ThemeMode {
     // localStorage may be unavailable
   }
 
-  return "system";
+  return "dark";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
