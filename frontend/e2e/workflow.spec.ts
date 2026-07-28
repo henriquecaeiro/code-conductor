@@ -175,7 +175,8 @@ test.describe("frontend workflow", () => {
 
     if (testInfo.project.name === "mobile") {
       await page.getByRole("button", { name: "Abrir menu" }).click();
-      await page.getByRole("link", { name: "Nova sessão" }).click();
+      await page.getByRole("link", { name: "Sessões" }).click();
+      await page.getByRole("button", { name: "Nova sessão" }).click();
     } else {
       await page.getByRole("button", { name: "Nova sessão" }).click();
     }

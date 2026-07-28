@@ -2,7 +2,13 @@ import { test, expect } from "@playwright/test";
 import path from "node:path";
 
 const RUN_ID = "3e115fb3-eada-408a-99e3-6ca205d473d0";
-const SCREENSHOT_DIR = path.join(process.cwd(), "..", "docs", "screenshots");
+const SCREENSHOT_DIR = path.join(
+  process.cwd(),
+  "..",
+  "docs",
+  "screenshots",
+  "figma-implementation",
+);
 
 async function mockSession(
   page: import("@playwright/test").Page,
@@ -153,29 +159,47 @@ async function mockSession(
   });
 }
 
-test.describe("session screenshots", () => {
-  test("capture session workspace states", async ({ page }) => {
+test.describe("figma implementation screenshots", () => {
+  test("capture primary desktop screens", async ({ page }) => {
     await mockSession(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Painel" })).toBeVisible();
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, "dashboard-desktop.png"),
+      fullPage: true,
+    });
 
     await page.goto("/runs");
     await expect(page.getByRole("heading", { name: "Sessões" })).toBeVisible();
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, "session-list.png"),
+      path: path.join(SCREENSHOT_DIR, "sessions-desktop.png"),
+      fullPage: true,
+    });
+
+    await page.goto("/runs/new");
+    await expect(page.getByRole("heading", { name: "Nova sessão" })).toBeVisible();
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, "new-session-desktop.png"),
       fullPage: true,
     });
 
     await page.goto(`/runs/${RUN_ID}`);
     await expect(page.getByText("Corrigir a função add()")).toBeVisible();
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, "session-chat-running.png"),
+      path: path.join(SCREENSHOT_DIR, "session-workspace-approval.png"),
       fullPage: true,
     });
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, "session-workflow-graph.png"),
-      fullPage: false,
+
+    await mockSession(page, {
+      status: "running",
+      current_stage: "investigation",
+      pending_approval: null,
     });
+    await page.goto(`/runs/${RUN_ID}`);
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, "session-chat-approval.png"),
+      path: path.join(SCREENSHOT_DIR, "session-workspace-running.png"),
       fullPage: true,
     });
 
@@ -188,28 +212,42 @@ test.describe("session screenshots", () => {
     await page.goto(`/runs/${RUN_ID}`);
     await expect(page.getByText("Sessão concluída")).toBeVisible();
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, "session-completed.png"),
+      path: path.join(SCREENSHOT_DIR, "session-workspace-completed.png"),
+      fullPage: true,
+    });
+
+    await page.goto("/approvals");
+    await expect(page.getByRole("heading", { name: "Aprovações" })).toBeVisible();
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, "approvals-desktop.png"),
+      fullPage: true,
+    });
+
+    await page.goto("/system");
+    await expect(page.getByRole("heading", { name: "Sistema" })).toBeVisible();
+    await page.screenshot({
+      path: path.join(SCREENSHOT_DIR, "system-desktop.png"),
       fullPage: true,
     });
   });
 
   test("capture mobile and dark theme", async ({ page }) => {
     await mockSession(page);
-    await page.setViewportSize({ width: 360, height: 800 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/runs/${RUN_ID}`);
     await expect(page.getByText("Corrigir a função add()")).toBeVisible();
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, "session-mobile.png"),
+      path: path.join(SCREENSHOT_DIR, "session-workspace-mobile.png"),
       fullPage: true,
     });
 
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => {
-      localStorage.setItem("cc-theme-mode", "dark");
+      localStorage.setItem("code-conductor-theme", "dark");
     });
     await page.reload();
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, "session-dark-theme.png"),
+      path: path.join(SCREENSHOT_DIR, "dark-theme.png"),
       fullPage: true,
     });
   });
