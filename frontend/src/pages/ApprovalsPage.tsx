@@ -10,7 +10,9 @@ import {
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { labels } from "@/labels/pt";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { figmaTokens } from "@/app/theme/figmaTokens";
+import { PageHero } from "@/components/figma/PageHero";
+import { SurfaceCard } from "@/components/figma/SurfaceCard";
 import { ApprovalCard } from "@/components/common/ApprovalCard";
 import { ApprovalDialog } from "@/components/common/ApprovalDialog";
 import { ErrorState, EmptyState } from "@/components/feedback/StateViews";
@@ -82,63 +84,67 @@ export function ApprovalsPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader
+      <PageHero
+        eyebrow="APPROVALS"
         title={labels.approvals.title}
-        breadcrumbs={[
-          { label: labels.nav.dashboard, to: "/" },
-          { label: labels.approvals.title },
-        ]}
+        showNewSession={false}
       />
-      <FormControl sx={{ minWidth: 200 }}>
-        <InputLabel>Filtro</InputLabel>
-        <Select
-          label="Filtro"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value as "pending" | "all")}
-        >
-          <MenuItem value="pending">{labels.approvals.pendingOnly}</MenuItem>
-          <MenuItem value="all">{labels.approvals.all}</MenuItem>
-        </Select>
-      </FormControl>
-      {pendingQuery.partialError ? (
-        <Alert severity="warning">{labels.approvals.partialError}</Alert>
-      ) : null}
-      {pendingQuery.isLoading ? <TableSkeleton /> : null}
-      {pendingQuery.isError ? (
-        <ErrorState onRetry={() => pendingQuery.refetch()} />
-      ) : null}
-      {allApprovals.length === 0 && !pendingQuery.isLoading ? (
-        <EmptyState message={labels.approvals.empty} />
-      ) : null}
-      <Stack spacing={2}>
-        {allApprovals.map((approval) => (
-          <Stack key={approval.approval_id} spacing={1}>
-            <ApprovalCard
-              approval={approval}
-              onDecide={() => openDialog(approval, "approve")}
-            />
-            <Stack direction="row" spacing={1}>
-              <Button
-                size="small"
-                color="success"
-                onClick={() => openDialog(approval, "approve")}
-              >
-                {labels.approvals.approve}
-              </Button>
-              <Button
-                size="small"
-                color="error"
-                onClick={() => openDialog(approval, "reject")}
-              >
-                {labels.approvals.reject}
-              </Button>
-              <Button size="small" onClick={() => navigate(`/runs/${approval.run_id}`)}>
-                {labels.runs.openDetails}
-              </Button>
+      <SurfaceCard>
+        <FormControl sx={{ minWidth: 200, mb: 2 }}>
+          <InputLabel>Filtro</InputLabel>
+          <Select
+            label="Filtro"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value as "pending" | "all")}
+          >
+            <MenuItem value="pending">{labels.approvals.pendingOnly}</MenuItem>
+            <MenuItem value="all">{labels.approvals.all}</MenuItem>
+          </Select>
+        </FormControl>
+        {pendingQuery.partialError ? (
+          <Alert severity="warning">{labels.approvals.partialError}</Alert>
+        ) : null}
+        {pendingQuery.isLoading ? <TableSkeleton /> : null}
+        {pendingQuery.isError ? (
+          <ErrorState onRetry={() => pendingQuery.refetch()} />
+        ) : null}
+        {allApprovals.length === 0 && !pendingQuery.isLoading ? (
+          <EmptyState message={labels.approvals.empty} />
+        ) : null}
+        <Stack spacing={2}>
+          {allApprovals.map((approval) => (
+            <Stack key={approval.approval_id} spacing={1}>
+              <ApprovalCard
+                approval={approval}
+                onDecide={() => openDialog(approval, "approve")}
+              />
+              <Stack direction="row" spacing={1}>
+                <Button
+                  size="small"
+                  sx={{ bgcolor: figmaTokens.successSoft, color: figmaTokens.success }}
+                  onClick={() => openDialog(approval, "approve")}
+                >
+                  {labels.approvals.approve}
+                </Button>
+                <Button
+                  size="small"
+                  sx={{ color: figmaTokens.error }}
+                  onClick={() => openDialog(approval, "reject")}
+                >
+                  {labels.approvals.reject}
+                </Button>
+                <Button
+                  size="small"
+                  sx={{ color: figmaTokens.accentCyan }}
+                  onClick={() => navigate(`/runs/${approval.run_id}`)}
+                >
+                  {labels.runs.openDetails}
+                </Button>
+              </Stack>
             </Stack>
-          </Stack>
-        ))}
-      </Stack>
+          ))}
+        </Stack>
+      </SurfaceCard>
       <ApprovalDialog
         open={Boolean(selected)}
         approval={selected}
