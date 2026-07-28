@@ -1,12 +1,41 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, afterEach, vi } from "vitest";
 import { ThemeProvider } from "@/app/theme/ThemeProvider";
 import { RunDetailPage } from "@/pages/RunDetailPage";
 import { RUN_ID } from "@/test/fixtures";
 import { server } from "@/test/msw/server";
 import { approvalAlreadyDecidedHandler } from "@/test/msw/handlers";
+import { labels } from "@/labels/pt";
+
+class MockEventSource {
+  url: string;
+  onopen: ((event: Event) => void) | null = null;
+  onmessage: ((event: MessageEvent) => void) | null = null;
+  onerror: ((event: Event) => void) | null = null;
+
+  constructor(url: string) {
+    this.url = url;
+  }
+
+  close() {
+    // noop
+  }
+
+  addEventListener() {
+    // noop
+  }
+}
+
+beforeEach(() => {
+  vi.stubGlobal("EventSource", MockEventSource);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 function renderRunDetail() {
   const client = new QueryClient({
@@ -27,32 +56,36 @@ function renderRunDetail() {
 }
 
 describe("RunDetailPage", () => {
-  it("shows pipeline and specification tab", async () => {
+  it("shows workflow graph and specification in session chat", async () => {
     renderRunDetail();
 
+    await waitFor(() => {
+      expect(screen.getAllByText("Corrigir função add()").length).toBeGreaterThan(0);
+    });
     expect(
-      await screen.findByRole("heading", { name: "Corrigir função add()" }),
+      screen.getByRole("group", { name: labels.runDetail.workflowGraph }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Pipeline da execução")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("tab", { name: "Especificação" }));
-
+    expect(screen.getByText("add() subtrai em vez de somar")).toBeInTheDocument();
     expect(
-      await screen.findByText("Garantir que add() soma dois números corretamente."),
+      screen.getByText("Garantir que add() soma dois números corretamente."),
     ).toBeInTheDocument();
   });
 
-  it("handles approval already decided", async () => {
+  it("handles approval already decided from chat", async () => {
     server.use(approvalAlreadyDecidedHandler);
     const user = userEvent.setup();
     renderRunDetail();
 
-    await screen.findByRole("heading", { name: "Corrigir função add()" });
-    await user.click(screen.getByRole("button", { name: "Aprovar" }));
-    await user.click(screen.getByRole("button", { name: "Aprovar" }));
+    await waitFor(() => {
+      expect(screen.getAllByText("Corrigir função add()").length).toBeGreaterThan(0);
+    });
+    await user.click(
+      screen.getByRole("button", { name: labels.runDetail.approveAndContinue }),
+    );
+    await user.click(screen.getByRole("button", { name: labels.approvals.approve }));
 
     expect(
-      await screen.findByText("Esta aprovação já foi decidida."),
+      await screen.findByText(labels.approvals.alreadyDecided),
     ).toBeInTheDocument();
   });
 });
