@@ -18,11 +18,13 @@ from code_conductor.domain.enums import (
     ApprovalType,
     ModelTier,
     ProviderName,
+    ReasoningEffort,
     WorkflowStage,
     WorkflowStatus,
 )
 from code_conductor.domain.events import WorkflowEvent
 from code_conductor.domain.providers import ProviderSession, ProviderUsage
+from code_conductor.domain.runtime import RunStageProfile
 from code_conductor.domain.state import WorkflowState
 from code_conductor.domain.steps import StepRecord
 from code_conductor.persistence import mapping
@@ -31,6 +33,7 @@ from code_conductor.persistence.models import (
     ArtifactRow,
     EventRow,
     ProviderSessionRow,
+    RunStageProfileRow,
     StepRow,
     UsageRow,
     WorkflowRow,
@@ -632,3 +635,71 @@ class UsageRepository:
         )
 
         return tuple((await self._session.execute(statement)).scalars().all())
+
+
+class ExecutionProfileRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def replace(
+        self,
+        workflow_id: UUID,
+        profiles: tuple[RunStageProfile, ...],
+    ) -> tuple[RunStageProfile, ...]:
+        existing = await self._session.execute(
+            select(RunStageProfileRow).where(
+                RunStageProfileRow.workflow_id == str(workflow_id)
+            )
+        )
+        for row in existing.scalars().all():
+            await self._session.delete(row)
+        await self._session.flush()
+
+        now = _utc_now()
+        self._session.add_all(
+            [
+                mapping.stage_profile_to_row(workflow_id, profile, created_at=now)
+                for profile in profiles
+            ]
+        )
+        await self._session.flush()
+        return profiles
+
+    async def list_for(self, workflow_id: UUID) -> tuple[RunStageProfile, ...]:
+        statement = (
+            select(RunStageProfileRow)
+            .where(RunStageProfileRow.workflow_id == str(workflow_id))
+            .order_by(RunStageProfileRow.id)
+        )
+        rows = (await self._session.execute(statement)).scalars().all()
+        return tuple(mapping.row_to_stage_profile(row) for row in rows)
+
+    async def for_stage(
+        self, workflow_id: UUID, stage: WorkflowStage
+    ) -> RunStageProfile | None:
+        statement = select(RunStageProfileRow).where(
+            RunStageProfileRow.workflow_id == str(workflow_id),
+            RunStageProfileRow.stage == stage.value,
+        )
+        row = (await self._session.execute(statement)).scalars().first()
+        return None if row is None else mapping.row_to_stage_profile(row)
+
+    async def set_effective(
+        self,
+        workflow_id: UUID,
+        stage: WorkflowStage,
+        *,
+        provider: ProviderName,
+        model: str,
+        effort: ReasoningEffort,
+    ) -> RunStageProfile:
+        statement = select(RunStageProfileRow).where(
+            RunStageProfileRow.workflow_id == str(workflow_id),
+            RunStageProfileRow.stage == stage.value,
+        )
+        row = (await self._session.execute(statement)).scalars().one()
+        row.effective_provider = provider.value
+        row.effective_model = model
+        row.effective_effort = effort.value
+        await self._session.flush()
+        return mapping.row_to_stage_profile(row)

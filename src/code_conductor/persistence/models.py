@@ -89,6 +89,9 @@ class WorkflowRow(Base):
         back_populates="workflow",
         cascade="all, delete-orphan",
     )
+    stage_profiles: Mapped[list["RunStageProfileRow"]] = relationship(
+        cascade="all, delete-orphan",
+    )
 
 
 class StepRow(Base):
@@ -108,6 +111,9 @@ class StepRow(Base):
     model: Mapped[str | None] = mapped_column(String(200), default=None)
     tier: Mapped[str | None] = mapped_column(String(40), default=None)
     routing_reason: Mapped[str | None] = mapped_column(Text, default=None)
+    execution_mode: Mapped[str] = mapped_column(String(20), default="automatic")
+    requested_effort: Mapped[str] = mapped_column(String(20), default="automatic")
+    effective_effort: Mapped[str] = mapped_column(String(20), default="automatic")
     session_id: Mapped[str | None] = mapped_column(String(200), default=None)
 
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -227,6 +233,9 @@ class UsageRow(Base):
     provider: Mapped[str] = mapped_column(String(40), index=True)
     model: Mapped[str] = mapped_column(String(200))
     tier: Mapped[str | None] = mapped_column(String(40), default=None)
+    execution_mode: Mapped[str] = mapped_column(String(20), default="automatic")
+    requested_effort: Mapped[str] = mapped_column(String(20), default="automatic")
+    effective_effort: Mapped[str] = mapped_column(String(20), default="automatic")
     succeeded: Mapped[int] = mapped_column(Integer, default=1)
 
     duration_ms: Mapped[int] = mapped_column(Integer, default=0)
@@ -236,4 +245,24 @@ class UsageRow(Base):
     cached_input_tokens: Mapped[int | None] = mapped_column(Integer, default=None)
     reasoning_output_tokens: Mapped[int | None] = mapped_column(Integer, default=None)
     cost_usd: Mapped[float | None] = mapped_column(Float, default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class RunStageProfileRow(Base):
+    __tablename__ = "run_stage_profiles"
+    __table_args__ = (UniqueConstraint("workflow_id", "stage"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    workflow_id: Mapped[str] = mapped_column(
+        ForeignKey("workflows.workflow_id", ondelete="CASCADE"),
+        index=True,
+    )
+    stage: Mapped[str] = mapped_column(String(40))
+    mode: Mapped[str] = mapped_column(String(20))
+    requested_provider: Mapped[str | None] = mapped_column(String(40), default=None)
+    requested_model: Mapped[str | None] = mapped_column(String(200), default=None)
+    requested_effort: Mapped[str] = mapped_column(String(20), default="automatic")
+    effective_provider: Mapped[str | None] = mapped_column(String(40), default=None)
+    effective_model: Mapped[str | None] = mapped_column(String(200), default=None)
+    effective_effort: Mapped[str] = mapped_column(String(20), default="automatic")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

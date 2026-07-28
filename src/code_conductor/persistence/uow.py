@@ -15,6 +15,7 @@ from code_conductor.persistence.repositories import (
     ApprovalRepository,
     ArtifactRepository,
     EventRepository,
+    ExecutionProfileRepository,
     ProviderSessionRepository,
     StepRepository,
     UsageRepository,
@@ -33,6 +34,7 @@ class Repositories:
     approvals: ApprovalRepository
     sessions: ProviderSessionRepository
     usage: UsageRepository
+    execution_profiles: ExecutionProfileRepository
 
 
 class UnitOfWork:
@@ -56,6 +58,7 @@ class UnitOfWork:
             approvals=ApprovalRepository(session),
             sessions=ProviderSessionRepository(session),
             usage=UsageRepository(session),
+            execution_profiles=ExecutionProfileRepository(session),
         )
 
     @property

@@ -8,9 +8,11 @@ from code_conductor.domain.base import DomainModel
 from code_conductor.domain.enums import (
     AgentRole,
     ErrorCode,
+    ExecutionMode,
     ModelTier,
     ProviderName,
     ProviderSessionStatus,
+    ReasoningEffort,
 )
 
 
@@ -84,6 +86,9 @@ class ProviderUsage(DomainModel):
         ge=0,
     )
     estimated: bool = False
+    execution_mode: ExecutionMode = ExecutionMode.AUTOMATIC
+    requested_effort: ReasoningEffort = ReasoningEffort.AUTOMATIC
+    effective_effort: ReasoningEffort = ReasoningEffort.AUTOMATIC
 
 
 class ProviderSession(DomainModel):

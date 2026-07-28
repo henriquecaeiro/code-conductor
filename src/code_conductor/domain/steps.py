@@ -8,8 +8,10 @@ from code_conductor.domain.base import DomainModel
 from code_conductor.domain.enums import (
     AgentRole,
     ErrorCode,
+    ExecutionMode,
     ModelTier,
     ProviderName,
+    ReasoningEffort,
     StepStatus,
     WorkflowStage,
 )
@@ -50,6 +52,9 @@ class StepRecord(DomainModel):
         min_length=1,
         max_length=500,
     )
+    execution_mode: ExecutionMode = ExecutionMode.AUTOMATIC
+    requested_effort: ReasoningEffort = ReasoningEffort.AUTOMATIC
+    effective_effort: ReasoningEffort = ReasoningEffort.AUTOMATIC
     session_id: str | None = Field(
         default=None,
         min_length=1,

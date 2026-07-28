@@ -19,9 +19,11 @@ from code_conductor.domain.enums import (
     ArtifactType,
     ErrorCode,
     EventSourceType,
+    ExecutionMode,
     ModelTier,
     ProviderName,
     ProviderSessionStatus,
+    ReasoningEffort,
     StepStatus,
     WorkflowEventType,
     WorkflowStage,
@@ -32,6 +34,7 @@ from code_conductor.domain.implementation import ImplementationReport
 from code_conductor.domain.investigation import InvestigationReport
 from code_conductor.domain.providers import ProviderSession, ProviderUsage
 from code_conductor.domain.review import ReviewReport
+from code_conductor.domain.runtime import RunStageProfile
 from code_conductor.domain.specification import TaskSpecification
 from code_conductor.domain.state import WorkflowState
 from code_conductor.domain.steps import StepRecord
@@ -41,6 +44,7 @@ from code_conductor.persistence.models import (
     ArtifactRow,
     EventRow,
     ProviderSessionRow,
+    RunStageProfileRow,
     StepRow,
     UsageRow,
     WorkflowRow,
@@ -160,6 +164,9 @@ def step_to_row(step: StepRecord) -> StepRow:
         model=step.model,
         tier=step.tier.value if step.tier else None,
         routing_reason=step.routing_reason,
+        execution_mode=step.execution_mode.value,
+        requested_effort=step.requested_effort.value,
+        effective_effort=step.effective_effort.value,
         session_id=step.session_id,
         started_at=step.started_at,
         finished_at=step.finished_at,
@@ -175,6 +182,9 @@ def update_step_row(row: StepRow, step: StepRecord) -> StepRow:
     row.model = step.model
     row.tier = step.tier.value if step.tier else None
     row.routing_reason = step.routing_reason
+    row.execution_mode = step.execution_mode.value
+    row.requested_effort = step.requested_effort.value
+    row.effective_effort = step.effective_effort.value
     row.session_id = step.session_id
     row.finished_at = step.finished_at
     row.duration_ms = step.duration_ms
@@ -196,6 +206,9 @@ def row_to_step(row: StepRow) -> StepRecord:
         model=row.model,
         tier=ModelTier(row.tier) if row.tier else None,
         routing_reason=row.routing_reason,
+        execution_mode=ExecutionMode(row.execution_mode),
+        requested_effort=ReasoningEffort(row.requested_effort),
+        effective_effort=ReasoningEffort(row.effective_effort),
         session_id=row.session_id,
         started_at=_aware(row.started_at),
         finished_at=_aware(row.finished_at) if row.finished_at else None,
@@ -363,6 +376,9 @@ def usage_to_row(
         provider=usage.provider.value,
         model=usage.model,
         tier=tier.value if tier else None,
+        execution_mode=usage.execution_mode.value,
+        requested_effort=usage.requested_effort.value,
+        effective_effort=usage.effective_effort.value,
         succeeded=1 if succeeded else 0,
         duration_ms=usage.duration_ms,
         turns=usage.turns,
@@ -386,4 +402,48 @@ def row_to_usage(row: UsageRow) -> ProviderUsage:
         cached_input_tokens=row.cached_input_tokens,
         reasoning_output_tokens=row.reasoning_output_tokens,
         cost_usd=row.cost_usd,
+        execution_mode=ExecutionMode(row.execution_mode),
+        requested_effort=ReasoningEffort(row.requested_effort),
+        effective_effort=ReasoningEffort(row.effective_effort),
+    )
+
+
+def stage_profile_to_row(
+    workflow_id: UUID,
+    profile: RunStageProfile,
+    *,
+    created_at: datetime,
+) -> RunStageProfileRow:
+    return RunStageProfileRow(
+        workflow_id=str(workflow_id),
+        stage=profile.stage.value,
+        mode=profile.mode.value,
+        requested_provider=(
+            profile.requested_provider.value if profile.requested_provider else None
+        ),
+        requested_model=profile.requested_model,
+        requested_effort=profile.requested_effort.value,
+        effective_provider=(
+            profile.effective_provider.value if profile.effective_provider else None
+        ),
+        effective_model=profile.effective_model,
+        effective_effort=profile.effective_effort.value,
+        created_at=created_at,
+    )
+
+
+def row_to_stage_profile(row: RunStageProfileRow) -> RunStageProfile:
+    return RunStageProfile(
+        stage=WorkflowStage(row.stage),
+        mode=ExecutionMode(row.mode),
+        requested_provider=(
+            ProviderName(row.requested_provider) if row.requested_provider else None
+        ),
+        requested_model=row.requested_model,
+        requested_effort=ReasoningEffort(row.requested_effort),
+        effective_provider=(
+            ProviderName(row.effective_provider) if row.effective_provider else None
+        ),
+        effective_model=row.effective_model,
+        effective_effort=ReasoningEffort(row.effective_effort),
     )

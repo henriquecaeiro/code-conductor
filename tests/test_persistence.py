@@ -682,7 +682,7 @@ def test_migrations_are_idempotent(tmp_path: Path) -> None:
     current = alembic(tmp_path, "current")
 
     assert second.returncode == 0, second.stderr
-    assert "0001" in current.stdout
+    assert "0002" in current.stdout
 
 
 def test_migrations_can_be_reverted(tmp_path: Path) -> None:
