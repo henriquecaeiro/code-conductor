@@ -3,6 +3,7 @@ import {
   approval,
   events,
   readiness,
+  runtimeCatalog,
   runDetail,
   runSummary,
   RUN_ID,
@@ -15,6 +16,9 @@ const API_BASE = "http://127.0.0.1";
 export const handlers = [
   http.get(`${API_BASE}/health`, () => HttpResponse.json({ status: "ok" })),
   http.get(`${API_BASE}/ready`, () => HttpResponse.json(readiness)),
+  http.get(`${API_BASE}/api/v1/runtime/catalog`, () =>
+    HttpResponse.json(runtimeCatalog),
+  ),
   http.get(`${API_BASE}/api/v1/runs`, () => HttpResponse.json([runSummary])),
   http.post(`${API_BASE}/api/v1/runs`, async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>;

@@ -29,5 +29,7 @@ describe("SystemPage", () => {
       screen.getByText(/Ambiente local sem autenticação HTTP/i),
     ).toBeInTheDocument();
     expect(screen.getByText("mock")).toBeInTheDocument();
+    expect(screen.getByText("Catálogo de runtime")).toBeInTheDocument();
+    expect(screen.getByText(/Composer 2.5 — esforços: automatic/)).toBeInTheDocument();
   });
 });

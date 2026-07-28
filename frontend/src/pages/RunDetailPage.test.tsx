@@ -69,6 +69,10 @@ describe("RunDetailPage", () => {
     expect(
       screen.getByText("Garantir que add() soma dois números corretamente."),
     ).toBeInTheDocument();
+    expect(screen.getByText("Configuração da sessão")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Product Owner: cursor \/ composer-2.5/),
+    ).toBeInTheDocument();
   });
 
   it("handles approval already decided from chat", async () => {

@@ -57,6 +57,21 @@ export const runDetail: RunDetail = {
   task_branch: "task/fix-add",
   worktree_path: "C:/DEV/sample-repo/.worktrees/fix-add",
   commit_sha: null,
+  execution_configuration: {
+    mode: "automatic",
+    stage_profiles: [
+      {
+        stage: "product_owner",
+        mode: "automatic",
+        requested_provider: null,
+        requested_model: null,
+        requested_effort: "automatic",
+        effective_provider: "cursor",
+        effective_model: "composer-2.5",
+        effective_effort: "automatic",
+      },
+    ],
+  },
 };
 
 export const events: EventView[] = [
@@ -121,6 +136,9 @@ export const usageReport: UsageReport = {
       input_tokens: 600,
       output_tokens: 200,
       cost_usd: null,
+      execution_mode: "automatic",
+      requested_effort: "automatic",
+      effective_effort: "automatic",
     },
   ],
 };
@@ -138,4 +156,51 @@ export const readiness = {
       limitations: [],
     },
   ],
+};
+
+export const runtimeCatalog = {
+  providers: [
+    {
+      provider: "cursor",
+      enabled: true,
+      installed: true,
+      authenticated: true,
+      models: [
+        {
+          id: "composer-2.5",
+          label: "Composer 2.5",
+          supported_efforts: ["automatic"],
+          default_effort: "automatic",
+        },
+      ],
+      limitations: [],
+    },
+    {
+      provider: "codex",
+      enabled: true,
+      installed: true,
+      authenticated: true,
+      models: [
+        {
+          id: "gpt-5.5",
+          label: "GPT-5.5",
+          supported_efforts: ["automatic", "medium"],
+          default_effort: "medium",
+        },
+      ],
+      limitations: [],
+    },
+  ],
+  recommended_profiles: {
+    product_owner: {
+      provider: "cursor",
+      model: "composer-2.5",
+      reasoning_effort: "automatic",
+    },
+    investigation: {
+      provider: "codex",
+      model: "gpt-5.5",
+      reasoning_effort: "medium",
+    },
+  },
 };

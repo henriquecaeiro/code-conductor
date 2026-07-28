@@ -55,4 +55,23 @@ describe("NewRunPage", () => {
       expect(screen.getByText(`Detalhe ${RUN_ID}`)).toBeInTheDocument();
     });
   });
+
+  it("shows five validated stage cards in custom mode", async () => {
+    const user = userEvent.setup();
+    renderNewRun();
+
+    await user.click(await screen.findByLabelText("Personalizado"));
+
+    expect(screen.getByText("Product Owner")).toBeInTheDocument();
+    expect(screen.getByText("Investigação")).toBeInTheDocument();
+    expect(screen.getByText("Implementação")).toBeInTheDocument();
+    expect(screen.getByText("Revisão")).toBeInTheDocument();
+    expect(screen.getByText("Resumo final")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Revisor precisa usar um provider diferente/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Resumo final herda a configuração do Product Owner"),
+    ).toBeChecked();
+  });
 });
