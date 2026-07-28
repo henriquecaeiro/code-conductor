@@ -1,9 +1,13 @@
-import { Grid, Paper, Stack, Typography, Button } from "@mui/material";
+import { Box, Button, Grid, Stack, Typography } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { labels } from "@/labels/pt";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { RunStatusChip } from "@/components/common/RunStatusChip";
-import { WorkflowStageChip } from "@/components/common/WorkflowStageChip";
+import { figmaTokens } from "@/app/theme/figmaTokens";
+import { PageHero } from "@/components/figma/PageHero";
+import { MetricCard } from "@/components/figma/MetricCard";
+import { SurfaceCard } from "@/components/figma/SurfaceCard";
+import { ExecutionPulseChart } from "@/components/figma/ExecutionPulseChart";
+import { PriorityQueueCard } from "@/components/figma/PriorityQueueCard";
+import { FigmaStatusPill } from "@/components/figma/FigmaStatusPill";
 import { ErrorState } from "@/components/feedback/StateViews";
 import { PageSkeleton } from "@/components/feedback/Skeletons";
 import { useRunsList } from "@/features/runs/hooks";
@@ -14,6 +18,19 @@ import type { RunSummary, WorkflowStatus } from "@/types/domain";
 
 function countByStatus(runs: RunSummary[], status: WorkflowStatus) {
   return runs.filter((run) => run.status === status).length;
+}
+
+function statusVariant(status: WorkflowStatus) {
+  switch (status) {
+    case "waiting_approval":
+      return "warning" as const;
+    case "completed":
+      return "success" as const;
+    case "running":
+      return "info" as const;
+    default:
+      return "default" as const;
+  }
 }
 
 export function DashboardPage() {
@@ -30,113 +47,143 @@ export function DashboardPage() {
   }
 
   const runs = runsQuery.data ?? [];
-  const recent = runs.slice(0, 8);
-  const pendingApprovals = runs.filter((run) => run.status === "waiting_approval");
+  const recent = runs.slice(0, 6);
+  const priorityRuns = runs
+    .filter((run) => run.status === "waiting_approval" || run.status === "running")
+    .slice(0, 4);
+  const providerHealth =
+    readinessQuery.data?.status === "ready"
+      ? labels.system.ready
+      : labels.system.degraded;
 
   return (
     <Stack spacing={3}>
-      <PageHeader
-        title={labels.dashboard.title}
-        actions={
-          <Button variant="contained" onClick={() => navigate("/runs/new")}>
-            {labels.nav.newRun}
-          </Button>
-        }
-      />
+      <PageHero eyebrow="CONTROL ROOM" title={labels.dashboard.title} />
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, sm: 4, md: 2 }}>
-          <MetricCard label={labels.dashboard.totalRuns} value={runs.length} />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 4, md: 2 }}>
+        <Grid size={{ xs: 6, md: 3 }}>
           <MetricCard
             label={labels.dashboard.inProgress}
             value={countByStatus(runs, "running")}
+            tone="purple"
           />
         </Grid>
-        <Grid size={{ xs: 6, sm: 4, md: 2 }}>
+        <Grid size={{ xs: 6, md: 3 }}>
           <MetricCard
             label={labels.dashboard.waitingApproval}
             value={countByStatus(runs, "waiting_approval")}
+            tone="orange"
           />
         </Grid>
-        <Grid size={{ xs: 6, sm: 4, md: 2 }}>
+        <Grid size={{ xs: 6, md: 3 }}>
           <MetricCard
             label={labels.dashboard.completed}
             value={countByStatus(runs, "completed")}
+            tone="green"
+            hint={labels.dashboard.totalRuns}
           />
         </Grid>
-        <Grid size={{ xs: 6, sm: 4, md: 2 }}>
-          <MetricCard
-            label={labels.dashboard.failed}
-            value={countByStatus(runs, "failed")}
-          />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 4, md: 2 }}>
+        <Grid size={{ xs: 6, md: 3 }}>
           <MetricCard
             label={labels.dashboard.backendHealth}
-            value={readinessQuery.data?.status ?? "—"}
+            value={providerHealth}
+            tone="cyan"
+            hint={`${labels.dashboard.providersHealth}: ${readinessQuery.data?.providers.length ?? 0}`}
           />
         </Grid>
       </Grid>
-      <Paper sx={{ p: 2 }}>
-        <Typography variant="h2" gutterBottom>
-          {labels.dashboard.recentRuns}
-        </Typography>
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, lg: 7 }}>
+          <SurfaceCard title="Execution pulse" subtitle="Weekly session activity">
+            <ExecutionPulseChart runs={runs} />
+          </SurfaceCard>
+        </Grid>
+        <Grid size={{ xs: 12, lg: 5 }}>
+          <SurfaceCard title="Priority queue" subtitle="Sessions needing attention">
+            {priorityRuns.length === 0 ? (
+              <Typography variant="body2" sx={{ color: figmaTokens.textSecondary }}>
+                {labels.approvals.empty}
+              </Typography>
+            ) : (
+              <Stack spacing={1.5}>
+                {priorityRuns.map((run) => (
+                  <PriorityQueueCard
+                    key={run.run_id}
+                    run={run}
+                    onOpen={() => navigate(`/runs/${run.run_id}`)}
+                  />
+                ))}
+              </Stack>
+            )}
+          </SurfaceCard>
+        </Grid>
+      </Grid>
+      <SurfaceCard title={labels.dashboard.recentRuns}>
         {recent.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{ color: figmaTokens.textSecondary }}>
             {labels.dashboard.emptyRuns}
           </Typography>
         ) : (
-          <Stack spacing={1}>
+          <Box sx={{ display: "grid", gap: 1 }}>
             {recent.map((run) => (
-              <Stack
+              <Box
                 key={run.run_id}
-                direction="row"
-                spacing={1}
-                sx={{ flexWrap: "wrap", alignItems: "center" }}
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", md: "1.2fr 1fr 1fr auto" },
+                  gap: 1,
+                  alignItems: "center",
+                  py: 1,
+                  borderBottom: 1,
+                  borderColor: figmaTokens.border,
+                }}
               >
-                <Button size="small" onClick={() => navigate(`/runs/${run.run_id}`)}>
+                <Typography sx={{ color: figmaTokens.textPrimary, fontWeight: 600 }}>
                   {abbreviateId(run.run_id)}
-                </Button>
-                <RunStatusChip status={run.status} />
-                <WorkflowStageChip stage={run.current_stage} />
-                <Typography variant="caption" color="text.secondary">
+                </Typography>
+                <FigmaStatusPill
+                  label={labels.status[run.status]}
+                  variant={statusVariant(run.status)}
+                />
+                <Typography variant="caption" sx={{ color: figmaTokens.textSecondary }}>
                   {formatDateTime(run.updated_at)}
                 </Typography>
-              </Stack>
+                <Button
+                  onClick={() => navigate(`/runs/${run.run_id}`)}
+                  sx={{
+                    color: figmaTokens.accentCyan,
+                    fontWeight: 600,
+                    fontSize: "0.75rem",
+                    justifySelf: { xs: "start", md: "end" },
+                  }}
+                >
+                  Open →
+                </Button>
+              </Box>
             ))}
-          </Stack>
+          </Box>
         )}
-      </Paper>
-      <Paper sx={{ p: 2 }}>
-        <Typography variant="h2" gutterBottom>
-          {labels.dashboard.pendingApprovals}
-        </Typography>
-        {pendingApprovals.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
+      </SurfaceCard>
+      <SurfaceCard title={labels.dashboard.pendingApprovals}>
+        {countByStatus(runs, "waiting_approval") === 0 ? (
+          <Typography variant="body2" sx={{ color: figmaTokens.textSecondary }}>
             {labels.approvals.empty}
           </Typography>
         ) : (
           <Stack spacing={1}>
-            {pendingApprovals.map((run) => (
-              <Button key={run.run_id} onClick={() => navigate(`/runs/${run.run_id}`)}>
-                {abbreviateId(run.run_id)} — {labels.status.waiting_approval}
-              </Button>
-            ))}
+            {runs
+              .filter((run) => run.status === "waiting_approval")
+              .map((run) => (
+                <Button
+                  key={run.run_id}
+                  onClick={() => navigate(`/runs/${run.run_id}`)}
+                  sx={{ color: figmaTokens.accentCyan, textAlign: "left" }}
+                >
+                  {abbreviateId(run.run_id)} — {labels.status.waiting_approval}
+                </Button>
+              ))}
           </Stack>
         )}
-      </Paper>
+      </SurfaceCard>
     </Stack>
-  );
-}
-
-function MetricCard({ label, value }: { label: string; value: string | number }) {
-  return (
-    <Paper sx={{ p: 2, height: "100%" }}>
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography variant="h2">{value}</Typography>
-    </Paper>
   );
 }
