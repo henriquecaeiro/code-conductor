@@ -77,31 +77,23 @@ export function SessionInspector({
   runState,
   usage,
   artifacts,
+  embedded = false,
 }: {
   detail: RunDetail;
   runState?: RunState | null;
   usage?: UsageReport | null;
   artifacts: ArtifactView[];
+  embedded?: boolean;
 }) {
   const activeStep = runState?.active_step;
 
-  return (
-    <Box
-      sx={{
-        p: 2,
-        bgcolor: (theme) => theme.custom.surfaces.inspector,
-        borderRadius: 2,
-        border: 1,
-        borderColor: "divider",
-        height: { xs: "auto", lg: "calc(100vh - 320px)" },
-        minHeight: 320,
-        overflowY: "auto",
-      }}
-      aria-label={labels.runDetail.inspector}
-    >
-      <Typography variant="subtitle2" sx={{ mb: 2 }}>
-        {labels.runDetail.inspector}
-      </Typography>
+  const content = (
+    <>
+      {!embedded ? (
+        <Typography variant="subtitle2" sx={{ mb: 2 }}>
+          {labels.runDetail.inspector}
+        </Typography>
+      ) : null}
 
       <Stack spacing={1} sx={{ mb: 2 }}>
         <RunStatusChip status={detail.status} />
@@ -189,6 +181,39 @@ export function SessionInspector({
           </AccordionDetails>
         </Accordion>
       ) : null}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <Box
+        sx={{
+          maxHeight: { xs: "auto", lg: "calc(100vh - 380px)" },
+          minHeight: 240,
+          overflowY: "auto",
+        }}
+        aria-label={labels.runDetail.inspector}
+      >
+        {content}
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      sx={{
+        p: 2,
+        bgcolor: (theme) => theme.custom.surfaces.inspector,
+        borderRadius: 2,
+        border: 1,
+        borderColor: "divider",
+        height: { xs: "auto", lg: "calc(100vh - 320px)" },
+        minHeight: 320,
+        overflowY: "auto",
+      }}
+      aria-label={labels.runDetail.inspector}
+    >
+      {content}
     </Box>
   );
 }

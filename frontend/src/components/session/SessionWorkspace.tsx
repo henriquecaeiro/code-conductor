@@ -7,14 +7,15 @@ import {
   DialogContent,
   DialogTitle,
   Grid,
-  Paper,
   Stack,
   TextField,
 } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { labels } from "@/labels/pt";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { figmaTokens } from "@/app/theme/figmaTokens";
 import { ApprovalDialog } from "@/components/common/ApprovalDialog";
+import { SurfaceCard } from "@/components/figma/SurfaceCard";
+import { FigmaStatusPill } from "@/components/figma/FigmaStatusPill";
 import { ErrorState } from "@/components/feedback/StateViews";
 import { PageSkeleton } from "@/components/feedback/Skeletons";
 import { useApproveGate, useRejectGate } from "@/features/approvals/hooks";
@@ -162,24 +163,8 @@ export function SessionWorkspace({ runId }: { runId: string }) {
     }
   };
 
-  const primaryAlert =
-    pending && detail.status === "waiting_approval"
-      ? pending.message
-      : detail.last_error && detail.status === "failed"
-        ? detail.last_error
-        : null;
-
   return (
     <Stack spacing={2}>
-      <PageHeader
-        title={labels.runDetail.title}
-        breadcrumbs={[
-          { label: labels.nav.dashboard, to: "/" },
-          { label: labels.runs.title, to: "/runs" },
-          { label: abbreviateId(runId) },
-        ]}
-      />
-
       <SessionHeader
         detail={detail}
         connectionState={stream.connectionState}
@@ -191,53 +176,65 @@ export function SessionWorkspace({ runId }: { runId: string }) {
         actionsDisabled={cancelRun.isPending || resumeRun.isPending}
       />
 
-      <Paper sx={{ p: 2 }}>
+      <SurfaceCard title="Workflow" subtitle="Pipeline progress">
         <WorkflowGraph
           detail={detail}
           runState={stateQuery.data}
           onFocusStage={(anchorId) => setScrollAnchor(anchorId)}
         />
-      </Paper>
+      </SurfaceCard>
 
-      {primaryAlert ? (
+      {pending && detail.status === "waiting_approval" ? (
         <Alert
-          severity={detail.status === "failed" ? "error" : "warning"}
+          severity="warning"
+          sx={{ bgcolor: figmaTokens.warningCard, color: figmaTokens.warningText }}
           action={
-            pending ? (
-              <Button
-                size="small"
-                color="inherit"
-                onClick={() => openApprovalDialog(pending.approval_id, "approve")}
-              >
-                {labels.runDetail.approvePending}
-              </Button>
-            ) : undefined
+            <Button
+              size="small"
+              color="inherit"
+              onClick={() => openApprovalDialog(pending.approval_id, "approve")}
+            >
+              {labels.runDetail.approvePending}
+            </Button>
           }
         >
-          {primaryAlert}
+          {pending.message}
         </Alert>
+      ) : null}
+
+      {detail.last_error && detail.status === "failed" ? (
+        <Alert severity="error">{detail.last_error}</Alert>
       ) : null}
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
-          <SessionChat
-            detail={detail}
-            approvals={approvals}
-            events={mergedEvents}
-            runState={stateQuery.data}
-            onApprove={(id) => openApprovalDialog(id, "approve")}
-            onReject={(id) => openApprovalDialog(id, "reject")}
-            approvalLoading={approveGate.isPending || rejectGate.isPending}
-            scrollToAnchor={scrollAnchor}
-          />
+          <SurfaceCard
+            title="Live activity"
+            action={<FigmaStatusPill label="LIVE" variant="info" />}
+          >
+            <SessionChat
+              detail={detail}
+              approvals={approvals}
+              events={mergedEvents}
+              runState={stateQuery.data}
+              onApprove={(id) => openApprovalDialog(id, "approve")}
+              onReject={(id) => openApprovalDialog(id, "reject")}
+              approvalLoading={approveGate.isPending || rejectGate.isPending}
+              scrollToAnchor={scrollAnchor}
+              embedded
+            />
+          </SurfaceCard>
         </Grid>
         <Grid size={{ xs: 12, lg: 4 }} sx={{ display: { xs: "none", lg: "block" } }}>
-          <SessionInspector
-            detail={detail}
-            runState={stateQuery.data}
-            usage={usageQuery.data}
-            artifacts={artifactsQuery.data ?? []}
-          />
+          <SurfaceCard title="Run inspector" subtitle={abbreviateId(runId)}>
+            <SessionInspector
+              detail={detail}
+              runState={stateQuery.data}
+              usage={usageQuery.data}
+              artifacts={artifactsQuery.data ?? []}
+              embedded
+            />
+          </SurfaceCard>
         </Grid>
       </Grid>
 
@@ -250,6 +247,7 @@ export function SessionWorkspace({ runId }: { runId: string }) {
           runState={stateQuery.data}
           usage={usageQuery.data}
           artifacts={artifactsQuery.data ?? []}
+          embedded
         />
       </MobileInspectorDrawer>
 

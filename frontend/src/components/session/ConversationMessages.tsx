@@ -6,12 +6,12 @@ import {
   Box,
   Button,
   Collapse,
-  Paper,
   Stack,
   Typography,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { labels } from "@/labels/pt";
+import { figmaTokens } from "@/app/theme/figmaTokens";
 import { summarizeOperationalEvents } from "@/features/session/operationalEvents";
 import type { OperationalEventGroup } from "@/features/session/types";
 import { AgentAvatar, AgentBadge } from "@/components/session/AgentAvatar";
@@ -542,19 +542,27 @@ export function ApprovalMessageView({
 
   return (
     <MessageShell anchorId={anchorId} agentKey="system">
-      <Paper
-        elevation={0}
+      <Box
         sx={{
           p: 2,
-          border: 1,
-          borderColor: isPending ? "warning.main" : "divider",
-          bgcolor: isPending ? "warning.light" : "background.paper",
+          borderRadius: `${figmaTokens.radiusLg}px`,
+          border: isPending ? 1 : 1,
+          borderColor: isPending ? figmaTokens.warning : figmaTokens.border,
+          bgcolor: isPending ? figmaTokens.warningCard : figmaTokens.surfaceRaised,
         }}
       >
-        <Typography variant="subtitle2">
-          {isPending ? labels.status.waiting_approval : labels.session.approvalApproved}
+        <Typography
+          sx={{
+            color: isPending ? figmaTokens.warning : figmaTokens.success,
+            fontWeight: 700,
+            fontSize: "0.6875rem",
+            letterSpacing: "0.04em",
+            textTransform: "uppercase",
+          }}
+        >
+          {isPending ? "DECISION NEEDED" : labels.session.approvalApproved}
         </Typography>
-        <Typography variant="body2" sx={{ mt: 0.5 }}>
+        <Typography variant="body2" sx={{ mt: 0.5, color: figmaTokens.textPrimary }}>
           {approval.message}
         </Typography>
         {!isPending && approval.decided_by ? (
@@ -584,7 +592,7 @@ export function ApprovalMessageView({
             </Button>
           </Stack>
         ) : null}
-      </Paper>
+      </Box>
     </MessageShell>
   );
 }

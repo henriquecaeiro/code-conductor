@@ -159,6 +159,7 @@ export function SessionChat({
   onReject,
   approvalLoading,
   scrollToAnchor,
+  embedded = false,
 }: {
   detail: RunDetail;
   approvals: ApprovalView[];
@@ -168,6 +169,7 @@ export function SessionChat({
   onReject: (approvalId: string) => void;
   approvalLoading: boolean;
   scrollToAnchor?: string | null;
+  embedded?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [nearBottom, setNearBottom] = useState(true);
@@ -233,15 +235,17 @@ export function SessionChat({
         role="log"
         aria-live="polite"
         sx={{
-          height: { xs: "50vh", md: "calc(100vh - 320px)" },
-          minHeight: 320,
+          height: embedded
+            ? { xs: "45vh", md: "calc(100vh - 380px)" }
+            : { xs: "50vh", md: "calc(100vh - 320px)" },
+          minHeight: 280,
           overflowY: "auto",
-          pr: 1,
-          bgcolor: (theme) => theme.custom.surfaces.chat,
-          borderRadius: 2,
-          border: 1,
-          borderColor: "divider",
-          p: 2,
+          pr: embedded ? 0 : 1,
+          bgcolor: embedded ? "transparent" : (theme) => theme.custom.surfaces.chat,
+          borderRadius: embedded ? 0 : 2,
+          border: embedded ? 0 : 1,
+          borderColor: embedded ? "transparent" : "divider",
+          p: embedded ? 0 : 2,
         }}
       >
         <Stack spacing={0}>

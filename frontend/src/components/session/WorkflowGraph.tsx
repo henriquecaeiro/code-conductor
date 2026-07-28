@@ -2,13 +2,10 @@ import {
   Box,
   Button,
   CircularProgress,
-  Paper,
   Stack,
   Typography,
-  keyframes,
   useMediaQuery,
   useTheme,
-  type Theme,
 } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -16,6 +13,7 @@ import HourglassTopIcon from "@mui/icons-material/HourglassTop";
 import PersonSearchIcon from "@mui/icons-material/PersonSearch";
 import ReplayIcon from "@mui/icons-material/Replay";
 import { labels } from "@/labels/pt";
+import { figmaTokens } from "@/app/theme/figmaTokens";
 import { stageLabel } from "@/utils/labels";
 import {
   graphNodeLabel,
@@ -25,141 +23,112 @@ import { PIPELINE_STAGES, type GraphNodeState } from "@/features/session/types";
 import { anchorIdForStage } from "@/features/session/buildConversation";
 import type { RunDetail, RunState, WorkflowStage } from "@/types/domain";
 
-const pulse = keyframes`
-  0%, 100% { box-shadow: 0 0 0 0 rgba(21, 101, 192, 0.25); }
-  50% { box-shadow: 0 0 0 6px rgba(21, 101, 192, 0); }
-`;
-
-function nodeAccent(state: GraphNodeState, theme: Theme) {
-  switch (state) {
-    case "completed":
-      return theme.palette.success.main;
-    case "failed":
-      return theme.palette.error.main;
-    case "waiting_approval":
-      return theme.palette.warning.main;
-    case "running":
-      return theme.palette.info.main;
-    case "cancelled":
-      return theme.palette.text.disabled;
-    case "rejected":
-      return theme.palette.warning.dark;
-    default:
-      return theme.palette.divider;
-  }
-}
-
 function NodeIcon({ state }: { state: GraphNodeState }) {
   switch (state) {
     case "completed":
-      return <CheckCircleIcon fontSize="small" color="success" />;
+      return <CheckCircleIcon fontSize="small" sx={{ color: figmaTokens.success }} />;
     case "failed":
-      return <ErrorIcon fontSize="small" color="error" />;
+      return <ErrorIcon fontSize="small" sx={{ color: figmaTokens.error }} />;
     case "waiting_approval":
-      return <PersonSearchIcon fontSize="small" color="warning" />;
+      return <PersonSearchIcon fontSize="small" sx={{ color: figmaTokens.warning }} />;
     case "running":
-      return <CircularProgress size={16} aria-hidden />;
+      return (
+        <CircularProgress
+          size={14}
+          aria-hidden
+          sx={{ color: figmaTokens.accentCyan }}
+        />
+      );
     case "cancelled":
-      return <HourglassTopIcon fontSize="small" color="disabled" />;
+      return (
+        <HourglassTopIcon fontSize="small" sx={{ color: figmaTokens.textSecondary }} />
+      );
     case "rejected":
-      return <ReplayIcon fontSize="small" color="warning" />;
+      return <ReplayIcon fontSize="small" sx={{ color: figmaTokens.warning }} />;
     default:
-      return <HourglassTopIcon fontSize="small" color="disabled" />;
+      return (
+        <HourglassTopIcon fontSize="small" sx={{ color: figmaTokens.textSecondary }} />
+      );
   }
 }
 
-function WorkflowNode({
+function WorkflowPill({
+  index,
   stage,
   state,
   onFocusStage,
-  vertical,
 }: {
+  index: number;
   stage: WorkflowStage;
   state: GraphNodeState;
   onFocusStage: (stage: WorkflowStage) => void;
-  vertical: boolean;
 }) {
-  const theme = useTheme();
-  const accent = nodeAccent(state, theme);
   const label = stageLabel(stage);
   const statusLabel = graphNodeLabel(state);
+  const isActive = state === "running" || state === "waiting_approval";
+  const isComplete = state === "completed";
 
   return (
     <Button
       onClick={() => onFocusStage(stage)}
       aria-label={`${label}: ${statusLabel}`}
       sx={{
-        minWidth: vertical ? "100%" : 120,
+        flex: 1,
+        minWidth: 0,
         p: 0,
-        borderRadius: 2,
+        borderRadius: `${figmaTokens.radiusLg}px`,
         textTransform: "none",
         "&:focus-visible": {
-          outline: `2px solid ${theme.palette.primary.main}`,
+          outline: `2px solid ${figmaTokens.accent}`,
           outlineOffset: 2,
         },
       }}
     >
-      <Paper
-        elevation={0}
-        sx={{
-          width: "100%",
-          p: 1.25,
-          border: 1,
-          borderColor: accent,
-          bgcolor: theme.custom.surfaces.graphNode,
-          animation:
-            state === "running" ? `${pulse} ${theme.custom.motion.pulse}` : undefined,
-          "@media (prefers-reduced-motion: reduce)": {
-            animation: "none",
-          },
-        }}
-      >
-        <Stack spacing={0.5} sx={{ alignItems: "center" }}>
-          <NodeIcon state={state} />
-          <Typography variant="caption" sx={{ fontWeight: 600, textAlign: "center" }}>
-            {label}
-          </Typography>
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ textAlign: "center" }}
-          >
-            {statusLabel}
-          </Typography>
-        </Stack>
-      </Paper>
-    </Button>
-  );
-}
-
-function Connector({ vertical }: { vertical: boolean }) {
-  const theme = useTheme();
-
-  if (vertical) {
-    return (
       <Box
         sx={{
-          width: 2,
-          height: 20,
-          bgcolor: theme.palette.divider,
-          mx: "auto",
+          width: "100%",
+          px: 1.5,
+          py: 1.25,
+          borderRadius: `${figmaTokens.radiusLg}px`,
+          bgcolor: isActive ? figmaTokens.accentSoft : figmaTokens.surfaceInset,
+          border: isComplete ? 1 : 0,
+          borderColor: isComplete ? figmaTokens.success : "transparent",
         }}
-        aria-hidden
-      />
-    );
-  }
-
-  return (
-    <Box
-      sx={{
-        flex: 1,
-        height: 2,
-        minWidth: 12,
-        bgcolor: theme.palette.divider,
-        alignSelf: "center",
-      }}
-      aria-hidden
-    />
+      >
+        <Stack spacing={0.25} sx={{ alignItems: "flex-start" }}>
+          <Typography
+            sx={{
+              color: isActive ? figmaTokens.accentText : figmaTokens.textSecondary,
+              fontWeight: 700,
+              fontSize: "0.625rem",
+            }}
+          >
+            {String(index + 1).padStart(2, "0")}
+          </Typography>
+          <Typography
+            sx={{
+              color: figmaTokens.textPrimary,
+              fontWeight: 600,
+              fontSize: "0.75rem",
+              textAlign: "left",
+            }}
+          >
+            {label}
+          </Typography>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+            <NodeIcon state={state} />
+            <Typography
+              sx={{
+                color: figmaTokens.textSecondary,
+                fontSize: "0.625rem",
+              }}
+            >
+              {statusLabel}
+            </Typography>
+          </Stack>
+        </Stack>
+      </Box>
+    </Button>
   );
 }
 
@@ -173,7 +142,7 @@ export function WorkflowGraph({
   onFocusStage: (anchorId: string) => void;
 }) {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const vertical = isMobile;
 
   const handleStage = (stage: WorkflowStage) => {
@@ -181,47 +150,21 @@ export function WorkflowGraph({
   };
 
   return (
-    <Box
-      role="group"
-      aria-label={labels.runDetail.workflowGraph}
-      sx={{
-        overflowX: vertical ? "visible" : "auto",
-        pb: vertical ? 0 : 0.5,
-      }}
-    >
+    <Box role="group" aria-label={labels.runDetail.workflowGraph}>
       <Stack
         direction={vertical ? "column" : "row"}
-        spacing={vertical ? 0 : 0}
-        sx={{
-          px: vertical ? 0 : 1,
-          alignItems: vertical ? "stretch" : "center",
-        }}
+        spacing={vertical ? 1 : 1}
+        sx={{ alignItems: vertical ? "stretch" : "center" }}
       >
-        {PIPELINE_STAGES.map((stage, index) => {
-          const state = resolveGraphNodeState(stage, detail, runState);
-
-          return (
-            <Box
-              key={stage}
-              sx={{
-                display: "flex",
-                flexDirection: vertical ? "column" : "row",
-                alignItems: "center",
-                flex: vertical ? undefined : 1,
-              }}
-            >
-              <WorkflowNode
-                stage={stage}
-                state={state}
-                onFocusStage={handleStage}
-                vertical={vertical}
-              />
-              {index < PIPELINE_STAGES.length - 1 ? (
-                <Connector vertical={vertical} />
-              ) : null}
-            </Box>
-          );
-        })}
+        {PIPELINE_STAGES.map((stage, index) => (
+          <WorkflowPill
+            key={stage}
+            index={index}
+            stage={stage}
+            state={resolveGraphNodeState(stage, detail, runState)}
+            onFocusStage={handleStage}
+          />
+        ))}
       </Stack>
     </Box>
   );

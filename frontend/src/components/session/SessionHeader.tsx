@@ -9,12 +9,27 @@ import {
 } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { labels } from "@/labels/pt";
-import { RunStatusChip } from "@/components/common/RunStatusChip";
-import { WorkflowStageChip } from "@/components/common/WorkflowStageChip";
+import { figmaTokens } from "@/app/theme/figmaTokens";
+import { FigmaStatusPill } from "@/components/figma/FigmaStatusPill";
 import { LiveConnectionIndicator } from "@/components/session/LiveConnectionIndicator";
+import { abbreviateId } from "@/utils/id";
+import { stageLabel } from "@/utils/labels";
 import type { StreamConnectionState } from "@/features/events/useRunEventStream";
 import type { RunDetail } from "@/types/domain";
 import type { TaskSpecification } from "@/types/domain";
+
+function statusVariant(status: RunDetail["status"]) {
+  switch (status) {
+    case "waiting_approval":
+      return "warning" as const;
+    case "completed":
+      return "success" as const;
+    case "running":
+      return "info" as const;
+    default:
+      return "default" as const;
+  }
+}
 
 export function SessionHeader({
   detail,
@@ -42,6 +57,17 @@ export function SessionHeader({
 
   return (
     <Stack spacing={1.5}>
+      <Typography
+        sx={{
+          color: figmaTokens.accentCyan,
+          fontWeight: 600,
+          fontSize: "0.6875rem",
+          letterSpacing: "0.04em",
+          textTransform: "uppercase",
+        }}
+      >
+        SESSION / {abbreviateId(detail.run_id)}
+      </Typography>
       <Stack
         direction="row"
         spacing={1}
@@ -52,8 +78,17 @@ export function SessionHeader({
           justifyContent: "space-between",
         }}
       >
-        <Stack spacing={0.5} sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="h2" noWrap title={title}>
+        <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
+          <Typography
+            component="h1"
+            sx={{
+              color: figmaTokens.textPrimary,
+              fontWeight: 700,
+              fontSize: { xs: "1.25rem", md: "1.5rem" },
+              lineHeight: 1.2,
+            }}
+            title={title}
+          >
             {title}
           </Typography>
           <Stack
@@ -61,8 +96,13 @@ export function SessionHeader({
             spacing={1}
             sx={{ flexWrap: "wrap", alignItems: "center" }}
           >
-            <RunStatusChip status={detail.status} />
-            <WorkflowStageChip stage={detail.current_stage} />
+            <FigmaStatusPill
+              label={labels.status[detail.status]}
+              variant={statusVariant(detail.status)}
+            />
+            <Typography variant="caption" sx={{ color: figmaTokens.textSecondary }}>
+              {stageLabel(detail.current_stage)} · live
+            </Typography>
             <LiveConnectionIndicator state={connectionState} />
           </Stack>
         </Stack>
@@ -114,16 +154,20 @@ export function MobileInspectorDrawer({
 }) {
   return (
     <Drawer
-      anchor="bottom"
+      anchor="right"
       open={open}
       onClose={onClose}
       slotProps={{
         paper: {
-          sx: { maxHeight: "80vh", borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+          sx: {
+            width: { xs: "100%", sm: 400 },
+            p: 2,
+            bgcolor: figmaTokens.surface,
+          },
         },
       }}
     >
-      <Stack sx={{ p: 2 }}>{children}</Stack>
+      {children}
     </Drawer>
   );
 }
